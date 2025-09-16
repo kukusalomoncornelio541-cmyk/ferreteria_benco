@@ -1,0 +1,708 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cliente - Ferretería Benco</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: linear-gradient(to bottom, #1e3a8a, #1e1e1e);
+      min-height: 100vh;
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+    }
+    .sidebar {
+      transition: all 0.3s ease;
+    }
+    .sidebar a:hover {
+      transform: translateX(5px);
+    }
+    .card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 15px rgba(0, 0, 0, 0.3);
+    }
+    .btn-primary {
+      transition: background-color 0.3s ease;
+    }
+    .btn-primary:hover {
+      background-color: #2563eb;
+    }
+    .btn-danger {
+      transition: background-color 0.3s ease;
+    }
+    .btn-danger:hover {
+      background-color: #b91c1c;
+    }
+    .product-img {
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      border-radius: 8px;
+      width: 100%;
+      height: 150px;
+    }
+    @media (max-width: 768px) {
+      .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+      }
+      .container {
+        margin-left: 1rem;
+        margin-right: 1rem;
+      }
+      .card {
+        max-width: 100%;
+      }
+      .product-img {
+        height: 120px;
+      }
+      .btn-primary, .btn-danger {
+        width: 100%;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body class="text-white">
+  <div class="flex flex-col md:flex-row">
+    <aside class="sidebar bg-gray-900 p-6 w-full md:w-64 h-auto md:h-screen fixed md:sticky top-0 shadow-lg">
+      <h3 class="text-2xl font-bold text-blue-300 mb-6">Ferretería Benco</h3>
+      <nav class="space-y-2">
+        <a href="#catalogoSection" class="block p-3 text-white rounded-lg hover:bg-gray-800 transition">Catálogo de Productos</a>
+        <a href="#buscarSection" class="block p-3 text-white rounded-lg hover:bg-gray-800 transition">Buscar Productos</a>
+        <a href="#carritoSection" class="block p-3 text-white rounded-lg hover:bg-gray-800 transition">Carrito de Compras <span id="cartCount" class="ml-2 bg-blue-500 text-white rounded-full px-2 py-1 text-sm">0</span></a>
+        <a href="#historialSection" class="block p-3 text-white rounded-lg hover:bg-gray-800 transition">Historial de Pedidos</a>
+        <a href="#reseñasSection" class="block p-3 text-white rounded-lg hover:bg-gray-800 transition">Calificar Productos</a>
+      </nav>
+    </aside>
+    <main class="container flex-1 p-6 md:ml-64">
+      <!-- Catálogo de Productos -->
+      <section id="catalogoSection" class="mb-8">
+        <h2 class="text-3xl font-semibold text-blue-200 mb-4">Catálogo de Productos</h2>
+        <div id="catalogoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </section>
+
+      <!-- Buscar Productos -->
+      <section id="buscarSection" class="mb-8 bg-gray-800 p-6 rounded-xl shadow-lg">
+        <h2 class="text-2xl font-semibold text-blue-200 mb-4">Buscar Productos</h2>
+        <div class="flex flex-col sm:flex-row gap-4 mb-4">
+          <input type="text" id="buscarProducto" placeholder="Escribe para buscar..." class="flex-1 p-3 bg-gray-700 border border-blue-500 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500" aria-label="Buscar productos">
+          <button type="button" onclick="buscarProductos()" class="btn-primary bg-blue-600 text-white p-3 rounded-lg">Buscar</button>
+        </div>
+        <div id="tablaBusqueda" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </section>
+
+      <!-- Carrito de Compras -->
+      <section id="carritoSection" class="mb-8 bg-gray-800 p-6 rounded-xl shadow-lg">
+        <h2 class="text-2xl font-semibold text-blue-200 mb-4">Carrito de Compras <span id="cartItemsCount" class="text-sm text-gray-400">(0 items)</span></h2>
+        <label for="clienteCompra" class="block text-sm font-medium mb-2">Nombre del Cliente:</label>
+        <input type="text" id="clienteCompra" placeholder="Nombre completo del cliente" class="w-full p-3 bg-gray-700 border border-blue-500 rounded-lg text-white mb-4" required aria-label="Nombre del cliente">
+        <label for="metodoPago" class="block text-sm font-medium mb-2">Método de Pago:</label>
+        <select id="metodoPago" class="w-full p-3 bg-gray-700 border border-blue-500 rounded-lg text-white mb-4" required aria-label="Método de pago">
+          <option value="" disabled selected>Selecciona un método</option>
+          <option value="Tarjeta">Tarjeta</option>
+          <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+          <option value="Mobile Money">Mobile Money</option>
+        </select>
+        <div id="productosCarrito" class="space-y-4"></div>
+        <div class="flex gap-4 mt-4 flex-col sm:flex-row">
+          <button type="button" onclick="agregarProductoCarrito()" class="btn-primary bg-blue-600 text-white p-3 rounded-lg">Añadir Producto</button>
+          <button type="button" onclick="realizarCompra()" class="btn-primary bg-blue-600 text-white p-3 rounded-lg">Realizar Compra</button>
+        </div>
+        <div id="compraOutput" class="hidden mt-6 bg-gray-900 p-6 rounded-lg"></div>
+      </section>
+
+      <!-- Historial de Pedidos -->
+      <section id="historialSection" class="mb-8 bg-gray-800 p-6 rounded-xl shadow-lg">
+        <h2 class="text-2xl font-semibold text-blue-200 mb-4">Historial de Pedidos</h2>
+        <label for="clienteHistorial" class="block text-sm font-medium mb-2">Filtrar por Nombre del Cliente:</label>
+        <div class="flex flex-col sm:flex-row gap-4 mb-4">
+          <input type="text" id="clienteHistorial" placeholder="Nombre del cliente" class="flex-1 p-3 bg-gray-700 border border-blue-500 rounded-lg text-white" aria-label="Filtrar por nombre del cliente">
+          <button type="button" onclick="actualizarTablaHistorial()" class="btn-primary bg-blue-600 text-white p-3 rounded-lg">Filtrar</button>
+        </div>
+        <table class="w-full bg-gray-900 rounded-lg overflow-hidden">
+          <thead>
+            <tr class="bg-blue-800 text-white">
+              <th class="p-3">ID Pedido</th>
+              <th class="p-3">Productos</th>
+              <th class="p-3">Total (FCFA)</th>
+              <th class="p-3">Cliente</th>
+              <th class="p-3">Método de Pago</th>
+              <th class="p-3">Fecha</th>
+              <th class="p-3">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tablaHistorialBody"></tbody>
+        </table>
+      </section>
+
+      <!-- Calificar Productos -->
+      <section id="reseñasSection" class="mb-8 bg-gray-800 p-6 rounded-xl shadow-lg">
+        <h2 class="text-2xl font-semibold text-blue-200 mb-4">Calificar Productos</h2>
+        <label for="clienteReseña" class="block text-sm font-medium mb-2">Nombre del Cliente:</label>
+        <input type="text" id="clienteReseña" placeholder="Nombre completo" class="w-full p-3 bg-gray-700 border border-blue-500 rounded-lg text-white mb-4" required aria-label="Nombre del cliente para reseña">
+        <label for="productoReseña" class="block text-sm font-medium mb-2">Producto:</label>
+        <select id="productoReseña" class="w-full p-3 bg-gray-700 border border-blue-500 rounded-lg text-white mb-4" required aria-label="Seleccionar producto para reseña">
+          <option value="" disabled selected>Selecciona un producto</option>
+        </select>
+        <label class="block text-sm font-medium mb-2">Calificación:</label>
+        <div class="flex gap-2 mb-4">
+          <label><input type="radio" name="calificacion" value="1" required class="mr-1" aria-label="1 estrella"> 1</label>
+          <label><input type="radio" name="calificacion" value="2" class="mr-1" aria-label="2 estrellas"> 2</label>
+          <label><input type="radio" name="calificacion" value="3" class="mr-1" aria-label="3 estrellas"> 3</label>
+          <label><input type="radio" name="calificacion" value="4" class="mr-1" aria-label="4 estrellas"> 4</label>
+          <label><input type="radio" name="calificacion" value="5" class="mr-1" aria-label="5 estrellas"> 5</label>
+        </div>
+        <label for="comentario" class="block text-sm font-medium mb-2">Comentario:</label>
+        <textarea id="comentario" placeholder="Escribe tu reseña..." rows="4" class="w-full p-3 bg-gray-700 border border-blue-500 rounded-lg text-white mb-4" aria-label="Comentario de reseña"></textarea>
+        <button type="button" onclick="enviarReseña()" class="btn-primary bg-blue-600 text-white p-3 rounded-lg">Enviar Reseña</button>
+        <div id="reseñasOutput" class="mt-6"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Inventario
+    const inventario = [
+      { id: 1, nombre: "Martillo", precio: 10000, stock: 50, categoria: "Herramientas Manuales", imagen: "https://images.unsplash.com/photo-1586860405634-f1dd9ae72f74?q=80&w=300" },
+      { id: 2, nombre: "Destornillador Phillips", precio: 5000, stock: 100, categoria: "Herramientas Manuales", imagen: "https://images.unsplash.com/photo-1620131711972-6144e6c632b2?q=80&w=300" },
+      { id: 3, nombre: "Llave Inglesa", precio: 12000, stock: 40, categoria: "Herramientas Manuales", imagen: "https://images.unsplash.com/photo-1622037028029-4d7e8e787e1d?q=80&w=300" },
+      { id: 4, nombre: "Cincel", precio: 8000, stock: 60, categoria: "Herramientas Manuales", imagen: "https://images.unsplash.com/photo-1590400667185-4a4b3b5a9b0f?q=80&w=300" },
+      { id: 5, nombre: "Alicate de Punta Fina", precio: 7000, stock: 80, categoria: "Herramientas Manuales", imagen: "https://images.unsplash.com/photo-1590400667185-4a4b3b5a9b0f?q=80&w=300" },
+      { id: 6, nombre: "Serrucho", precio: 15000, stock: 30, categoria: "Herramientas Manuales", imagen: "https://images.unsplash.com/photo-1620131711972-6144e6c632b2?q=80&w=300" },
+      { id: 7, nombre: "Cutter", precio: 3500, stock: 120, categoria: "Herramientas Manuales", imagen: "https://images.unsplash.com/photo-1590400667185-4a4b3b5a9b0f?q=80&w=300" },
+      { id: 8, nombre: "Taladro Eléctrico", precio: 50000, stock: 20, categoria: "Herramientas Eléctricas", imagen: "https://images.unsplash.com/photo-1586860405634-f1dd9ae72f74?q=80&w=300" },
+      { id: 9, nombre: "Sierra Circular", precio: 80000, stock: 15, categoria: "Herramientas Eléctricas", imagen: "https://images.unsplash.com/photo-1620131711972-6144e6c632b2?q=80&w=300" },
+      { id: 10, nombre: "Lijadora Orbital", precio: 45000, stock: 25, categoria: "Herramientas Eléctricas", imagen: "https://images.unsplash.com/photo-1590400667185-4a4b3b5a9b0f?q=80&w=300" },
+      { id: 11, nombre: "Amoladora Angular", precio: 60000, stock: 18, categoria: "Herramientas Eléctricas", imagen: "https://images.unsplash.com/photo-1622037028029-4d7e8e787e1d?q=80&w=300" },
+      { id: 12, nombre: "Pistola de Calor", precio: 30000, stock: 30, categoria: "Herramientas Eléctricas", imagen: "https://images.unsplash.com/photo-1590400667185-4a4b3b5a9b0f?q=80&w=300" },
+      { id: 13, nombre: "Taladro Percutor", precio: 70000, stock: 12, categoria: "Herramientas Eléctricas", imagen: "https://images.unsplash.com/photo-1586860405634-f1dd9ae72f74?q=80&w=300" },
+      { id: 14, nombre: "Sierra Caladora", precio: 55000, stock: 22, categoria: "Herramientas Eléctricas", imagen: "https://images.unsplash.com/photo-1620131711972-6144e6c632b2?q=80&w=300" },
+      { id: 15, nombre: "Cemento (50kg)", precio: 6500, stock: 200, categoria: "Materiales de Construcción", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 16, nombre: "Ladrillo Común", precio: 300, stock: 1000, categoria: "Materiales de Construcción", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 17, nombre: "Arena (m³)", precio: 25000, stock: 50, categoria: "Materiales de Construcción", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 18, nombre: "Grava (m³)", precio: 30000, stock: 40, categoria: "Materiales de Construcción", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 19, nombre: "Varilla de Acero (6m)", precio: 10000, stock: 150, categoria: "Materiales de Construcción", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 20, nombre: "Bloque de Concreto", precio: 800, stock: 500, categoria: "Materiales de Construcción", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 21, nombre: "Malla Electrosoldada", precio: 40000, stock: 30, categoria: "Materiales de Construcción", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 22, nombre: "Pintura Blanca (1L)", precio: 15000, stock: 60, categoria: "Pinturas y Acabados", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 23, nombre: "Pintura Acrílica (4L)", precio: 40000, stock: 25, categoria: "Pinturas y Acabados", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 24, nombre: "Esmalte Sintético (1L)", precio: 12000, stock: 50, categoria: "Pinturas y Acabados", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 25, nombre: "Barniz (1L)", precio: 10000, stock: 40, categoria: "Pinturas y Acabados", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 26, nombre: "Pintura Epóxica (1L)", precio: 20000, stock: 30, categoria: "Pinturas y Acabados", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 27, nombre: "Sellador (1L)", precio: 8000, stock: 45, categoria: "Pinturas y Acabados", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 28, nombre: "Pintura Spray", precio: 5000, stock: 80, categoria: "Pinturas y Acabados", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 29, nombre: "Clavos (1kg)", precio: 3000, stock: 200, categoria: "Fijaciones", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 30, nombre: "Tornillos para Madera (100u)", precio: 4000, stock: 150, categoria: "Fijaciones", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 31, nombre: "Tacos de Expansión (50u)", precio: 2500, stock: 200, categoria: "Fijaciones", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 32, nombre: "Pijas para Drywall (100u)", precio: 3500, stock: 180, categoria: "Fijaciones", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 33, nombre: "Remaches (100u)", precio: 5000, stock: 120, categoria: "Fijaciones", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 34, nombre: "Anclajes Metálicos (50u)", precio: 6000, stock: 100, categoria: "Fijaciones", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" },
+      { id: 35, nombre: "Bisagras (par)", precio: 2000, stock: 90, categoria: "Fijaciones", imagen: "https://images.unsplash.com/photo-1581092919539-5d5e4c3a53a7?q=80&w=300" }
+    ];
+
+    let carrito = [];
+    let pedidos = [];
+    let reseñas = [];
+
+    // Inicializar página
+    window.onload = function() {
+      cargarCatalogo();
+      cargarProductosSelect();
+      actualizarTablaHistorial();
+      actualizarReseñas();
+      actualizarCarrito();
+    };
+
+    // Actualizar contador de carrito
+    function actualizarContadorCarrito() {
+      const totalItems = carrito.reduce((sum, item) => sum + item.cantidad, 0);
+      document.getElementById('cartCount').textContent = totalItems;
+      document.getElementById('cartItemsCount').textContent = `(${totalItems} items)`;
+    }
+
+    // Cargar catálogo
+    function cargarCatalogo() {
+      const grid = document.getElementById('catalogoGrid');
+      grid.innerHTML = '';
+      inventario.forEach(producto => {
+        const card = document.createElement('div');
+        card.className = 'card bg-gray-900 p-4 rounded-lg shadow-lg';
+        card.innerHTML = `
+          <img src="${producto.imagen}" alt="${producto.nombre}" class="product-img mb-4">
+          <h3 class="text-lg font-semibold text-blue-200">${producto.nombre}</h3>
+          <p class="text-gray-400">Precio: ${producto.precio} FCFA</p>
+          <p class="text-gray-400">Stock: ${producto.stock}</p>
+          <p class="text-gray-400">Categoría: ${producto.categoria}</p>
+          <button type="button" onclick="agregarAlCarritoDirecto('${producto.nombre}')" class="btn-primary bg-blue-600 text-white p-2 rounded-lg mt-2 w-full" aria-label="Añadir ${producto.nombre} al carrito">Añadir al Carrito</button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Cargar productos en selects
+    function cargarProductosSelect() {
+      const selects = [
+        ...document.querySelectorAll('.producto-select'),
+        document.getElementById('productoReseña')
+      ];
+      selects.forEach(select => {
+        select.innerHTML = '<option value="" disabled selected>Selecciona un producto</option>';
+        const categorias = [...new Set(inventario.map(p => p.categoria))];
+        categorias.forEach(categoria => {
+          const optgroup = document.createElement('optgroup');
+          optgroup.label = categoria;
+          optgroup.className = 'bg-gray-700 text-white';
+          inventario.filter(p => p.categoria === categoria).forEach(producto => {
+            const option = document.createElement('option');
+            option.value = producto.nombre;
+            option.textContent = `${producto.nombre} - ${producto.precio} FCFA (Stock: ${producto.stock})`;
+            optgroup.appendChild(option);
+          });
+          select.appendChild(optgroup);
+        });
+      });
+    }
+
+    // Buscar Productos
+    function buscarProductos() {
+      const busqueda = document.getElementById('buscarProducto').value.trim().toLowerCase();
+      if (!busqueda) {
+        alert('Por favor, ingrese un término de búsqueda.');
+        return;
+      }
+      const grid = document.getElementById('tablaBusqueda');
+      grid.innerHTML = '';
+      const resultados = inventario.filter(p => p.nombre.toLowerCase().includes(busqueda));
+      if (resultados.length === 0) {
+        grid.innerHTML = '<p class="text-gray-400">No se encontraron productos.</p>';
+        return;
+      }
+      resultados.forEach(producto => {
+        const card = document.createElement('div');
+        card.className = 'card bg-gray-900 p-4 rounded-lg shadow-lg';
+        card.innerHTML = `
+          <img src="${producto.imagen}" alt="${producto.nombre}" class="product-img mb-4">
+          <h3 class="text-lg font-semibold text-blue-200">${producto.nombre}</h3>
+          <p class="text-gray-400">Precio: ${producto.precio} FCFA</p>
+          <p class="text-gray-400">Stock: ${producto.stock}</p>
+          <p class="text-gray-400">Categoría: ${producto.categoria}</p>
+          <button type="button" onclick="agregarAlCarritoDirecto('${producto.nombre}')" class="btn-primary bg-blue-600 text-white p-2 rounded-lg mt-2 w-full" aria-label="Añadir ${producto.nombre} al carrito">Añadir al Carrito</button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Añadir producto al carrito
+    function agregarProductoCarrito() {
+      const productosCarrito = document.getElementById('productosCarrito');
+      const nuevaFila = document.createElement('div');
+      nuevaFila.className = 'flex flex-col sm:flex-row gap-4 items-center producto-row';
+      nuevaFila.innerHTML = `
+        <select class="producto-select flex-1 p-3 bg-gray-700 border border-blue-500 rounded-lg text-white" required aria-label="Seleccionar producto" onchange="actualizarCarritoDesdeUI()">
+          <option value="" disabled selected>Selecciona un producto</option>
+        </select>
+        <input type="number" class="cantidad-input flex-1 p-3 bg-gray-700 border border-blue-500 rounded-lg text-white" placeholder="Cantidad" min="1" required aria-label="Cantidad del producto" oninput="actualizarCarritoDesdeUI()">
+        <button type="button" onclick="eliminarProductoCarrito(this)" class="btn-danger bg-red-600 text-white p-2 rounded-lg" aria-label="Eliminar producto del carrito">Eliminar</button>
+      `;
+      productosCarrito.appendChild(nuevaFila);
+      cargarProductosSelect();
+    }
+
+    // Añadir producto al carrito directamente desde catálogo o búsqueda
+    function agregarAlCarritoDirecto(nombreProducto) {
+      console.log(`Intentando añadir al carrito: ${nombreProducto}`);
+      const producto = inventario.find(p => p.nombre.toLowerCase() === nombreProducto.toLowerCase());
+      if (!producto) {
+        console.error(`Producto no encontrado: ${nombreProducto}`);
+        alert(`Error: Producto "${nombreProducto}" no encontrado en el inventario.`);
+        return;
+      }
+      if (producto.stock <= 0) {
+        console.warn(`Sin stock para ${nombreProducto}`);
+        alert(`Producto "${nombreProducto}" no disponible en stock.`);
+        return;
+      }
+      const existente = carrito.find(p => p.nombre.toLowerCase() === nombreProducto.toLowerCase());
+      if (existente) {
+        if (existente.cantidad + 1 > producto.stock) {
+          console.warn(`Stock insuficiente para ${nombreProducto}. Disponible: ${producto.stock}`);
+          alert(`No puedes añadir más "${nombreProducto}". Stock disponible: ${producto.stock}.`);
+          return;
+        }
+        existente.cantidad += 1;
+        console.log(`Incrementada cantidad de ${nombreProducto} a ${existente.cantidad}`);
+      } else {
+        carrito.push({ nombre: producto.nombre, cantidad: 1, precio: producto.precio });
+        console.log(`Añadido nuevo producto al carrito: ${producto.nombre}`);
+      }
+      actualizarCarrito();
+      actualizarContadorCarrito();
+      alert(`${producto.nombre} añadido al carrito.`);
+    }
+
+    // Eliminar producto del carrito
+    function eliminarProductoCarrito(boton) {
+      const productosCarrito = document.getElementById('productosCarrito');
+      const rows = productosCarrito.querySelectorAll('.producto-row');
+      if (rows.length <= 1 && carrito.length > 0) {
+        alert('El carrito debe tener al menos un producto. Añade otro antes de eliminar.');
+        return;
+      }
+      const row = boton.parentElement;
+      const nombre = row.querySelector('.producto-select').value;
+      carrito = carrito.filter(item => item.nombre.toLowerCase() !== nombre.toLowerCase());
+      row.remove();
+      if (rows.length === 1 && carrito.length === 0) {
+        agregarProductoCarrito();
+      }
+      actualizarCarrito();
+      actualizarContadorCarrito();
+    }
+
+    // Actualizar carrito desde UI
+    function actualizarCarritoDesdeUI() {
+      const productosCarrito = document.getElementById('productosCarrito');
+      const rows = productosCarrito.querySelectorAll('.producto-row');
+      const nuevoCarrito = [];
+      rows.forEach(row => {
+        const nombre = row.querySelector('.producto-select').value;
+        const cantidadInput = row.querySelector('.cantidad-input').value;
+        const cantidad = parseInt(cantidadInput) || 0;
+        if (nombre && cantidad > 0) {
+          const producto = inventario.find(p => p.nombre === nombre);
+          if (producto && cantidad <= producto.stock) {
+            nuevoCarrito.push({ nombre, cantidad, precio: producto.precio });
+          }
+        }
+      });
+      carrito = nuevoCarrito;
+      actualizarCarrito();
+      actualizarContadorCarrito();
+    }
+
+    // Actualizar carrito
+    function actualizarCarrito() {
+      const productosCarrito = document.getElementById('productosCarrito');
+      productosCarrito.innerHTML = '';
+      if (carrito.length === 0) {
+        productosCarrito.innerHTML = '<p class="text-gray-400">El carrito está vacío. Añade productos para continuar.</p>';
+        agregarProductoCarrito();
+        actualizarContadorCarrito();
+        return;
+      }
+      const productosUnicos = [];
+      carrito.forEach(item => {
+        if (!productosUnicos.includes(item.nombre)) {
+          productosUnicos.push(item.nombre);
+          const nuevaFila = document.createElement('div');
+          nuevaFila.className = 'flex flex-col sm:flex-row gap-4 items-center producto-row';
+          nuevaFila.innerHTML = `
+            <select class="producto-select flex-1 p-3 bg-gray-700 border border-blue-500 rounded-lg text-white" required aria-label="Seleccionar producto" onchange="actualizarCarritoDesdeUI()">
+              <option value="${item.nombre}" selected>${item.nombre} - ${item.precio} FCFA (Stock: ${inventario.find(p => p.nombre === item.nombre).stock})</option>
+            </select>
+            <input type="number" class="cantidad-input flex-1 p-3 bg-gray-700 border border-blue-500 rounded-lg text-white" value="${item.cantidad}" min="1" required aria-label="Cantidad del producto" oninput="actualizarCarritoDesdeUI()">
+            <button type="button" onclick="eliminarProductoCarrito(this)" class="btn-danger bg-red-600 text-white p-2 rounded-lg" aria-label="Eliminar producto del carrito">Eliminar</button>
+          `;
+          productosCarrito.appendChild(nuevaFila);
+        }
+      });
+      const nuevaFilaVacia = document.createElement('div');
+      nuevaFilaVacia.className = 'flex flex-col sm:flex-row gap-4 items-center producto-row';
+      nuevaFilaVacia.innerHTML = `
+        <select class="producto-select flex-1 p-3 bg-gray-700 border border-blue-500 rounded-lg text-white" required aria-label="Seleccionar producto" onchange="actualizarCarritoDesdeUI()">
+          <option value="" disabled selected>Selecciona un producto</option>
+        </select>
+        <input type="number" class="cantidad-input flex-1 p-3 bg-gray-700 border border-blue-500 rounded-lg text-white" placeholder="Cantidad" min="1" required aria-label="Cantidad del producto" oninput="actualizarCarritoDesdeUI()">
+        <button type="button" onclick="eliminarProductoCarrito(this)" class="btn-danger bg-red-600 text-white p-2 rounded-lg" aria-label="Eliminar producto del carrito">Eliminar</button>
+      `;
+      productosCarrito.appendChild(nuevaFilaVacia);
+      cargarProductosSelect();
+      actualizarContadorCarrito();
+    }
+
+    // Realizar Compra
+    function realizarCompra() {
+      const cliente = document.getElementById('clienteCompra').value.trim();
+      const metodoPago = document.getElementById('metodoPago').value;
+      const productosSeleccionados = Array.from(document.querySelectorAll('#productosCarrito .producto-row')).map(row => {
+        const nombre = row.querySelector('.producto-select').value;
+        const cantidadInput = row.querySelector('.cantidad-input').value;
+        const cantidad = parseInt(cantidadInput);
+        return { nombre, cantidad };
+      }).filter(p => p.nombre && p.cantidad > 0 && Number.isInteger(p.cantidad));
+
+      if (!cliente) {
+        alert('Por favor, ingrese el nombre completo del cliente.');
+        return;
+      }
+      if (!metodoPago) {
+        alert('Por favor, seleccione un método de pago en línea.');
+        return;
+      }
+      if (productosSeleccionados.length === 0) {
+        alert('Debe seleccionar al menos un producto válido con cantidad mayor a 0.');
+        return;
+      }
+
+      for (const prod of productosSeleccionados) {
+        const productoData = inventario.find(p => p.nombre === prod.nombre);
+        if (!productoData) {
+          alert(`Producto ${prod.nombre} no encontrado en el inventario.`);
+          return;
+        }
+        if (prod.cantidad > productoData.stock) {
+          alert(`Stock insuficiente para ${prod.nombre}. Disponible: ${productoData.stock} unidades.`);
+          return;
+        }
+        if (prod.cantidad <= 0 || !Number.isInteger(prod.cantidad)) {
+          alert(`La cantidad para ${prod.nombre} debe ser un número entero positivo.`);
+          return;
+        }
+      }
+
+      const productosCompra = productosSeleccionados.map(prod => {
+        const productoData = inventario.find(p => p.nombre === prod.nombre);
+        productoData.stock -= prod.cantidad;
+        return {
+          nombre: prod.nombre,
+          cantidad: prod.cantidad,
+          precioUnitario: productoData.precio,
+          total: productoData.precio * prod.cantidad
+        };
+      });
+
+      const totalCompra = productosCompra.reduce((sum, prod) => sum + prod.total, 0);
+      const fecha = new Date().toLocaleString('es-ES', { timeZone: 'Africa/Malabo' });
+      const nuevoPedido = {
+        id: pedidos.length + 1,
+        productos: productosCompra,
+        total: totalCompra,
+        cliente,
+        metodoPago,
+        fecha
+      };
+
+      pedidos.push(nuevoPedido);
+      carrito = [];
+      document.getElementById('clienteCompra').value = '';
+      document.getElementById('metodoPago').value = '';
+      actualizarCarrito();
+      actualizarTablaHistorial();
+      generarRecibo(nuevoPedido.id);
+      alert('Compra realizada con éxito. Stock actualizado. Recibo generado.');
+    }
+
+    // Generar Recibo
+    function generarRecibo(pedidoId) {
+      const pedido = pedidos.find(p => p.id == pedidoId);
+      const compraOutput = document.getElementById('compraOutput');
+
+      if (!pedido) {
+        alert('Pedido no encontrado.');
+        return;
+      }
+
+      const productosHTML = pedido.productos.map(prod => `
+        <tr class="border-b border-gray-700">
+          <td class="p-3">${prod.nombre}</td>
+          <td class="p-3">${prod.cantidad}</td>
+          <td class="p-3">${prod.precioUnitario} FCFA</td>
+          <td class="p-3">${prod.total} FCFA</td>
+        </tr>
+      `).join('');
+
+      const reciboHTML = `
+        <h3 class="text-xl font-semibold text-blue-200 mb-4">Recibo de Compra</h3>
+        <p class="text-gray-300"><strong>Ferretería Benco</strong><br>
+        Dirección: Mercado Semu, Malabo, Guinea Ecuatorial<br>
+        Teléfono: +240 555 661 306<br>
+        Correo: contacto@ferreteriabenco.ge</p>
+        <p class="text-gray-300 mt-2"><strong>Cliente:</strong> ${pedido.cliente}<br>
+        <strong>Fecha:</strong> ${pedido.fecha}<br>
+        <strong>Método de Pago:</strong> ${pedido.metodoPago}<br>
+        <strong>Número de Pedido:</strong> PED-${pedido.id.toString().padStart(4, '0')}</p>
+        <table class="w-full mt-4 bg-gray-800 rounded-lg">
+          <thead>
+            <tr class="bg-blue-800 text-white">
+              <th class="p-3">Producto</th>
+              <th class="p-3">Cantidad</th>
+              <th elektrik="p-3">Precio Unitario</th>
+              <th class="p-3">Total</th>
+            </tr>
+          </thead>
+          <tbody>${productosHTML}</tbody>
+        </table>
+        <p class="text-gray-300 mt-4"><strong>Total:</strong> ${pedido.total} FCFA</p>
+        <div class="flex gap-4 mt-4 flex-col sm:flex-row">
+          <button type="button" onclick="descargarRecibo(${pedido.id})" class="btn-primary bg-blue-600 text-white p-3 rounded-lg" aria-label="Descargar recibo como PDF">Descargar como PDF</button>
+          <button type="button" onclick="imprimirRecibo()" class="btn-primary bg-blue-600 text-white p-3 rounded-lg" aria-label="Imprimir recibo">Imprimir Recibo</button>
+        </div>
+      `;
+
+      compraOutput.innerHTML = reciboHTML;
+      compraOutput.classList.remove('hidden');
+    }
+
+    // Descargar Recibo como PDF
+    function descargarRecibo(pedidoId) {
+      const compraOutput = document.getElementById('compraOutput');
+      const opt = {
+        margin: 1,
+        filename: `Recibo_PED-${pedidoId.toString().padStart(4, '0')}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(compraOutput).save();
+    }
+
+    // Imprimir Recibo
+    function imprimirRecibo() {
+      window.print();
+    }
+
+    // Actualizar Tabla de Historial
+    function actualizarTablaHistorial() {
+      const clienteFiltro = document.getElementById('clienteHistorial').value.trim().toLowerCase();
+      const tabla = document.getElementById('tablaHistorialBody');
+      tabla.innerHTML = '';
+      const pedidosFiltrados = pedidos.filter(pedido => !clienteFiltro || pedido.cliente.toLowerCase().includes(clienteFiltro));
+      if (pedidosFiltrados.length === 0) {
+        tabla.innerHTML = '<tr><td colspan="7" class="p-3 text-gray-400 text-center">No se encontraron pedidos.</td></tr>';
+        return;
+      }
+      pedidosFiltrados.forEach(pedido => {
+        const fila = document.createElement('tr');
+        fila.className = 'hover:bg-gray-700';
+        fila.innerHTML = `
+          <td class="p-3">${pedido.id}</td>
+          <td class="p-3">${pedido.productos.map(p => `${p.nombre} (${p.cantidad})`).join(', ')}</td>
+          <td class="p-3">${pedido.total} FCFA</td>
+          <td class="p-3">${pedido.cliente}</td>
+          <td class="p-3">${pedido.metodoPago}</td>
+          <td class="p-3">${pedido.fecha}</td>
+          <td class="p-3"><button type="button" onclick="generarRecibo(${pedido.id})" class="btn-primary bg-blue-600 text-white p-2 rounded-lg" aria-label="Ver recibo del pedido ${pedido.id}">Ver Recibo</button></td>
+        `;
+        tabla.appendChild(fila);
+      });
+    }
+
+    // Enviar Reseña
+    function enviarReseña() {
+      const cliente = document.getElementById('clienteReseña').value.trim();
+      const producto = document.getElementById('productoReseña').value;
+      const calificacion = document.querySelector('input[name="calificacion"]:checked')?.value;
+      const comentario = document.getElementById('comentario').value.trim();
+
+      if (!cliente) {
+        alert('Por favor, ingrese el nombre completo del cliente.');
+        return;
+      }
+      if (!producto) {
+        alert('Por favor, seleccione un producto.');
+        return;
+      }
+      if (!calificacion) {
+        alert('Por favor, seleccione una calificación.');
+        return;
+      }
+      if (!comentario) {
+        alert('Por favor, escriba un comentario.');
+        return;
+      }
+
+      reseñas.push({
+        producto,
+        calificacion: parseInt(calificacion),
+        comentario,
+        cliente,
+        fecha: new Date().toLocaleString('es-ES', { timeZone: 'Africa/Malabo' })
+      });
+
+      document.getElementById('clienteReseña').value = '';
+      document.getElementById('productoReseña').value = '';
+      document.querySelectorAll('input[name="calificacion"]').forEach(r => r.checked = false);
+      document.getElementById('comentario').value = '';
+      actualizarReseñas();
+      alert('Reseña enviada con éxito.');
+    }
+
+    // Actualizar Reseñas
+    function actualizarReseñas() {
+      const output = document.getElementById('reseñasOutput');
+      output.innerHTML = '<h3 class="text-xl font-semibold text-blue-200 mb-4">Reseñas</h3>';
+      const reseñasPorProducto = {};
+      reseñas.forEach(reseña => {
+        if (!reseñasPorProducto[reseña.producto]) {
+          reseñasPorProducto[reseña.producto] = [];
+        }
+        reseñasPorProducto[reseña.producto].push(reseña);
+      });
+
+      if (Object.keys(reseñasPorProducto).length === 0) {
+        output.innerHTML += '<p class="text-gray-400">No hay reseñas disponibles.</p>';
+        return;
+      }
+
+      for (const producto in reseñasPorProducto) {
+        const promedio = reseñasPorProducto[producto].reduce((sum, r) => sum + r.calificacion, 0) / reseñasPorProducto[producto].length;
+        output.innerHTML += `
+          <div class="mb-4">
+            <h4 class="text-lg font-semibold text-blue-200">${producto} (Calificación promedio: ${promedio.toFixed(1)})</h4>
+            <ul class="list-disc pl-5 text-gray-300">
+              ${reseñasPorProducto[producto].map(r => `
+                <li><strong>${r.cliente}</strong> (${r.fecha}): ${r.comentario} (${r.calificacion} estrellas)</li>
+              `).join('')}
+            </ul>
+          </div>
+        `;
+      }
+    }
+  </script>
+</body>
+</html>

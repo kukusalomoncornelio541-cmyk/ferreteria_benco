@@ -1,0 +1,727 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema para Vendedor - Ferretería Benco</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+ <style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background:  #ffffff;
+    color: #ffffff; /* Texto claro */
+  }
+  h1, h2 {
+    text-align: center;
+    color: #2a5298 /* Azul claro */
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  
+
+  }
+  .section {
+    background-color: #2a5298; /* Panel oscuro */
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(255, 255, 255, 0.05);
+    margin-bottom: 20px;
+  }
+  .section label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #90caf9;
+  }
+  .section input, .section select {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 10px;
+    border: 1px solid #90caf9;
+    border-radius: 4px;
+    box-sizing: border-box;
+    background-color: #2c2c2c;
+    color: #f5f5f5;
+  }
+  .section button {
+    background-color: #1976d2;
+    color: white;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .section button:hover {
+    background-color: #1565c0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: #1e1e1e;
+    box-shadow: 0 2px 5px rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+  }
+  th, td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #333;
+  }
+  th {
+    background-color: #0d47a1;
+    color: white;
+  }
+  tr:hover {
+    background-color: #333;
+  }
+  .hidden {
+    display: none;
+  }
+  #facturaOutput {
+    background-color: #1e1e1e;
+    padding: 20px;
+    border: 1px solid #90caf9;
+    border-radius: 8px;
+    margin-top: 20px;
+    color: #f5f5f5;
+  }
+  #facturaOutput h3 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #90caf9;
+  }
+  #facturaOutput table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    color: #f5f5f5;
+  }
+  #facturaOutput th, #facturaOutput td {
+    border: 1px solid #444;
+    padding: 8px;
+    text-align: left;
+  }
+  #facturaOutput th {
+    background-color: #2c2c2c;
+    color: #90caf9;
+  }
+  .producto-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .producto-row select, .producto-row input {
+    flex: 1;
+    background-color: #2c2c2c;
+    color: #f5f5f5;
+    border: 1px solid #90caf9;
+  }
+  .producto-row button {
+    flex: 0 0 auto;
+    background-color: #d32f2f;
+    color: white;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .producto-row button:hover {
+    background-color: #b71c1c;
+  }
+  @media print {
+    .container > *:not(#facturaOutput) {
+      display: none;
+    }
+    #facturaOutput {
+      border: none;
+      box-shadow: none;
+    }
+  }
+  @media (max-width: 600px) {
+    .section input, .section select, .section button {
+      font-size: 14px;
+      padding: 6px;
+    }
+    th, td {
+      font-size: 14px;
+      padding: 8px;
+    }
+    .producto-row {
+      flex-direction: column;
+    }
+  }
+</style>
+</head>
+<body>
+  <h2>Iniciar Sesión</h2>
+  <div class="container">
+    <!-- Sección de Inicio de Sesión -->
+    <div id="loginSection" class="section">
+      <h2>Iniciar Sesión</h2>
+      <label for="usuario">Usuario:</label>
+      <input type="text" id="usuario" placeholder="Nombre de usuario" required>
+      <label for="contrasena">Contraseña:</label>
+      <input type="password" id="contrasena" placeholder="Contraseña" required>
+      <button onclick="iniciarSesion()">Iniciar Sesión</button>
+    </div>
+
+    <!-- Secciones de Funcionalidades (ocultas hasta iniciar sesión) -->
+    <div id="mainSections" class="hidden">
+      <!-- Registrar Venta -->
+      <div id="ventasSection" class="section">
+        <h2>Registrar Venta Física</h2>
+        <label for="clienteVenta">Nombre del Cliente:</label>
+        <input type="text" id="clienteVenta" placeholder="Nombre completo del cliente" required>
+        <label for="metodoPago">Método de Pago:</label>
+        <select id="metodoPago" required>
+          <option value="" disabled selected>Selecciona un método</option>
+          <option value="Efectivo">Efectivo</option>
+          <option value="Tarjeta">Tarjeta</option>
+          <option value="Transferencia">Transferencia Bancaria</option>
+          <option value="Mobile Money">Mobile Money</option>
+        </select>
+        <h3>Productos</h3>
+        <div id="productosVenta">
+          <div class="producto-row">
+            <select class="producto-select" required>
+              <option value="" disabled selected>Selecciona un producto</option>
+            </select>
+            <input type="number" class="cantidad-input" placeholder="Cantidad" min="1" required>
+            <button onclick="eliminarProducto(this)">Eliminar</button>
+          </div>
+        </div>
+        <button onclick="agregarProducto()">Añadir Producto</button>
+        <button onclick="registrarVenta()">Registrar Venta</button>
+      </div>
+
+      <!-- Generar Factura -->
+      <div id="facturaSection" class="section">
+        <h2>Generar Factura</h2>
+        <p>La factura de la última venta se genera automáticamente al registrar una venta.</p>
+        <div id="facturaOutput" class="hidden"></div>
+      </div>
+
+      <!-- Buscar Productos en Inventario -->
+      <div id="buscarSection" class="section">
+        <h2>Buscar Productos en Inventario</h2>
+        <label for="buscarProducto">Nombre del Producto:</label>
+        <input type="text" id="buscarProducto" placeholder="Escribe para buscar...">
+        <button onclick="buscarProductos()">Buscar</button>
+        <table id="tablaInventario">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Precio (FCFA)</th>
+              <th>Stock</th>
+              <th>Categoría</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- Crear/Editar Pedidos -->
+      <div id="pedidosSection" class="section">
+        <h2>Crear/Editar Pedido Físico</h2>
+        <label for="pedidoId">ID del Pedido (dejar vacío para nuevo):</label>
+        <input type="text" id="pedidoId" placeholder="ID del pedido (opcional)">
+        <label for="productoPedido">Producto:</label>
+        <select id="productoPedido" required>
+          <option value="" disabled selected>Selecciona un producto</option>
+        </select>
+        <label for="cantidadPedido">Cantidad:</label>
+        <input type="number" id="cantidadPedido" placeholder="Cantidad" min="1" required>
+        <label for="clientePedido">Cliente:</label>
+        <input type="text" id="clientePedido" placeholder="Nombre del cliente" required>
+        <button onclick="guardarPedido()">Guardar Pedido</button>
+        <table id="tablaPedidos">
+          <thead>
+            <tr>
+              <th>ID Pedido</th>
+              <th>Producto</th>
+              <th>Cantidad</th>
+              <th>Cliente</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- Consultar Disponibilidad de Stock -->
+      <div id="stockSection" class="section">
+        <h2>Consultar Disponibilidad de Stock</h2>
+        <label for="productoStock">Producto:</label>
+        <select id="productoStock" required>
+          <option value="" disabled selected>Selecciona un producto</option>
+        </select>
+        <button onclick="consultarStock()">Consultar Stock</button>
+        <p id="resultadoStock"></p>
+      </div>
+
+      <!-- Historial de Ventas -->
+      <div id="historialSection" class="section">
+        <h2>Historial de Ventas Propias</h2>
+        <table id="tablaVentas">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Productos</th>
+              <th>Total (FCFA)</th>
+              <th>Cliente</th>
+              <th>Método de Pago</th>
+              <th>Fecha</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Inventario con 5 categorías y mínimo 7 productos por categoría (precios en FCFA XAF ajustados para Guinea Ecuatorial)
+    const inventario = [
+      { id: 1, nombre: "Martillo", precio: 10000, stock: 50, categoria: "Herramientas Manuales" },
+      { id: 2, nombre: "Destornillador Phillips", precio: 5000, stock: 100, categoria: "Herramientas Manuales" },
+      { id: 3, nombre: "Llave Inglesa", precio: 12000, stock: 40, categoria: "Herramientas Manuales" },
+      { id: 4, nombre: "Cincel", precio: 8000, stock: 60, categoria: "Herramientas Manuales" },
+      { id: 5, nombre: "Alicate de Punta Fina", precio: 7000, stock: 80, categoria: "Herramientas Manuales" },
+      { id: 6, nombre: "Serrucho", precio: 15000, stock: 30, categoria: "Herramientas Manuales" },
+      { id: 7, nombre: "Cutter", precio: 3500, stock: 120, categoria: "Herramientas Manuales" },
+      { id: 8, nombre: "Taladro Eléctrico", precio: 50000, stock: 20, categoria: "Herramientas Eléctricas" },
+      { id: 9, nombre: "Sierra Circular", precio: 80000, stock: 15, categoria: "Herramientas Eléctricas" },
+      { id: 10, nombre: "Lijadora Orbital", precio: 45000, stock: 25, categoria: "Herramientas Eléctricas" },
+      { id: 11, nombre: "Amoladora Angular", precio: 60000, stock: 18, categoria: "Herramientas Eléctricas" },
+      { id: 12, nombre: "Pistola de Calor", precio: 30000, stock: 30, categoria: "Herramientas Eléctricas" },
+      { id: 13, nombre: "Taladro Percutor", precio: 70000, stock: 12, categoria: "Herramientas Eléctricas" },
+      { id: 14, nombre: "Sierra Caladora", precio: 55000, stock: 22, categoria: "Herramientas Eléctricas" },
+      { id: 15, nombre: "Cemento (50kg)", precio: 6500, stock: 200, categoria: "Materiales de Construcción" },
+      { id: 16, nombre: "Ladrillo Común", precio: 300, stock: 1000, categoria: "Materiales de Construcción" },
+      { id: 17, nombre: "Arena (m³)", precio: 25000, stock: 50, categoria: "Materiales de Construcción" },
+      { id: 18, nombre: "Grava (m³)", precio: 30000, stock: 40, categoria: "Materiales de Construcción" },
+      { id: 19, nombre: "Varilla de Acero (6m)", precio: 10000, stock: 150, categoria: "Materiales de Construcción" },
+      { id: 20, nombre: "Bloque de Concreto", precio: 800, stock: 500, categoria: "Materiales de Construcción" },
+      { id: 21, nombre: "Malla Electrosoldada", precio: 40000, stock: 30, categoria: "Materiales de Construcción" },
+      { id: 22, nombre: "Pintura Blanca (1L)", precio: 15000, stock: 60, categoria: "Pinturas y Acabados" },
+      { id: 23, nombre: "Pintura Acrílica (4L)", precio: 40000, stock: 25, categoria: "Pinturas y Acabados" },
+      { id: 24, nombre: "Esmalte Sintético (1L)", precio: 12000, stock: 50, categoria: "Pinturas y Acabados" },
+      { id: 25, nombre: "Barniz (1L)", precio: 10000, stock: 40, categoria: "Pinturas y Acabados" },
+      { id: 26, nombre: "Pintura Epóxica (1L)", precio: 20000, stock: 30, categoria: "Pinturas y Acabados" },
+      { id: 27, nombre: "Sellador (1L)", precio: 8000, stock: 45, categoria: "Pinturas y Acabados" },
+      { id: 28, nombre: "Pintura Spray", precio: 5000, stock: 80, categoria: "Pinturas y Acabados" },
+      { id: 29, nombre: "Clavos (1kg)", precio: 3000, stock: 200, categoria: "Fijaciones" },
+      { id: 30, nombre: "Tornillos para Madera (100u)", precio: 4000, stock: 150, categoria: "Fijaciones" },
+      { id: 31, nombre: "Tacos de Expansión (50u)", precio: 2500, stock: 200, categoria: "Fijaciones" },
+      { id: 32, nombre: "Pijas para Drywall (100u)", precio: 3500, stock: 180, categoria: "Fijaciones" },
+      { id: 33, nombre: "Remaches (100u)", precio: 5000, stock: 120, categoria: "Fijaciones" },
+      { id: 34, nombre: "Anclajes Metálicos (50u)", precio: 6000, stock: 100, categoria: "Fijaciones" },
+      { id: 35, nombre: "Bisagras (par)", precio: 2000, stock: 90, categoria: "Fijaciones" }
+    ];
+
+    // Ventas y pedidos (almacenados en memoria)
+    let ventas = [];
+    let pedidos = [];
+    let usuarioLogueado = false;
+
+    // Inicializar selects de productos
+    function cargarProductos() {
+      console.log('Cargando productos en los selects...'); // Depuración
+      const selects = [
+        ...document.querySelectorAll('.producto-select'),
+        document.getElementById('productoPedido'),
+        document.getElementById('productoStock')
+      ];
+      selects.forEach(select => {
+        select.innerHTML = '<option value="" disabled selected>Selecciona un producto</option>';
+        const categorias = [...new Set(inventario.map(p => p.categoria))];
+        categorias.forEach(categoria => {
+          const optgroup = document.createElement('optgroup');
+          optgroup.label = categoria;
+          inventario.filter(p => p.categoria === categoria).forEach(producto => {
+            const option = document.createElement('option');
+            option.value = producto.nombre;
+            option.textContent = `${producto.nombre} - ${producto.precio} FCFA (Stock: ${producto.stock})`;
+            optgroup.appendChild(option);
+          });
+          select.appendChild(optgroup);
+        });
+      });
+    }
+
+    // Añadir nuevo producto a la venta
+    function agregarProducto() {
+      const productosVenta = document.getElementById('productosVenta');
+      const nuevaFila = document.createElement('div');
+      nuevaFila.className = 'producto-row';
+      nuevaFila.innerHTML = `
+        <select class="producto-select" required>
+          <option value="" disabled selected>Selecciona un producto</option>
+        </select>
+        <input type="number" class="cantidad-input" placeholder="Cantidad" min="1" required>
+        <button onclick="eliminarProducto(this)">Eliminar</button>
+      `;
+      productosVenta.appendChild(nuevaFila);
+      cargarProductos();
+    }
+
+    // Eliminar producto de la venta
+    function eliminarProducto(boton) {
+      if (document.querySelectorAll('.producto-row').length > 1) {
+        boton.parentElement.remove();
+      } else {
+        alert('Debe haber al menos un producto en la venta.');
+      }
+    }
+
+    // Iniciar Sesión
+    function iniciarSesion() {
+      const usuario = document.getElementById('usuario').value.trim();
+      const contrasena = document.getElementById('contrasena').value.trim();
+      if (usuario && contrasena) {
+        usuarioLogueado = true;
+        document.getElementById('loginSection').classList.add('hidden');
+        document.getElementById('mainSections').classList.remove('hidden');
+        cargarProductos();
+        actualizarTablaVentas();
+        actualizarTablaPedidos();
+        alert('Sesión iniciada con éxito');
+      } else {
+        alert('Por favor, completa usuario y contraseña.');
+      }
+    }
+
+    // Registrar Venta
+    function registrarVenta() {
+      if (!usuarioLogueado) {
+        alert('Por favor, inicia sesión primero.');
+        return;
+      }
+
+      console.log('Iniciando registro de venta...'); // Depuración
+      const cliente = document.getElementById('clienteVenta').value.trim();
+      const metodoPago = document.getElementById('metodoPago').value;
+      const productosSeleccionados = Array.from(document.querySelectorAll('.producto-row')).map(row => {
+        const nombre = row.querySelector('.producto-select').value;
+        const cantidadInput = row.querySelector('.cantidad-input').value;
+        const cantidad = parseInt(cantidadInput) || 0;
+        return { nombre, cantidad };
+      });
+
+      console.log('Productos seleccionados:', productosSeleccionados); // Depuración
+
+      // Validaciones
+      if (!cliente) {
+        alert('Por favor, ingrese el nombre completo del cliente.');
+        return;
+      }
+      if (!metodoPago) {
+        alert('Por favor, seleccione un método de pago.');
+        return;
+      }
+      if (productosSeleccionados.length === 0) {
+        alert('Debe seleccionar al menos un producto.');
+        return;
+      }
+      if (productosSeleccionados.some(p => !p.nombre || p.nombre === '')) {
+        alert('Por favor, seleccione un producto válido en todas las filas.');
+        return;
+      }
+      if (productosSeleccionados.some(p => p.cantidad <= 0)) {
+        alert('La cantidad debe ser mayor a 0 en todas las filas.');
+        return;
+      }
+
+      // Validar stock
+      console.log('Validando stock...'); // Depuración
+      for (const prod of productosSeleccionados) {
+        const productoData = inventario.find(p => p.nombre === prod.nombre);
+        if (!productoData) {
+          alert(`Producto ${prod.nombre} no encontrado en el inventario.`);
+          return;
+        }
+        if (prod.cantidad > productoData.stock) {
+          alert(`Stock insuficiente para ${prod.nombre}. Disponible: ${productoData.stock} unidades.`);
+          return;
+        }
+      }
+
+      // Reducir stock y registrar venta
+      console.log('Reduciendo stock y registrando venta...'); // Depuración
+      const productosVenta = productosSeleccionados.map(prod => {
+        const productoData = inventario.find(p => p.nombre === prod.nombre);
+        productoData.stock -= prod.cantidad;
+        return {
+          nombre: prod.nombre,
+          cantidad: prod.cantidad,
+          precioUnitario: productoData.precio,
+          total: productoData.precio * prod.cantidad
+        };
+      });
+
+      const totalVenta = productosVenta.reduce((sum, prod) => sum + prod.total, 0);
+      const fecha = new Date().toLocaleString('es-ES', { timeZone: 'Africa/Malabo' });
+      const nuevaVenta = {
+        id: ventas.length + 1,
+        productos: productosVenta,
+        total: totalVenta,
+        cliente,
+        metodoPago,
+        fecha
+      };
+
+      ventas.push(nuevaVenta);
+      console.log('Venta registrada:', nuevaVenta); // Depuración
+      console.log('Array ventas actual:', ventas); // Depuración
+
+      // Limpiar formulario
+      document.getElementById('clienteVenta').value = '';
+      document.getElementById('metodoPago').value = '';
+      document.getElementById('productosVenta').innerHTML = `
+        <div class="producto-row">
+          <select class="producto-select" required>
+            <option value="" disabled selected>Selecciona un producto</option>
+          </select>
+          <input type="number" class="cantidad-input" placeholder="Cantidad" min="1" required>
+          <button onclick="eliminarProducto(this)">Eliminar</button>
+        </div>
+      `;
+
+      // Actualizar interfaz
+      cargarProductos();
+      actualizarTablaVentas();
+      generarFactura(nuevaVenta.id); // Generar factura automáticamente
+      alert('Venta registrada con éxito. Stock actualizado. Factura generada.');
+    }
+
+    // Buscar Productos
+    function buscarProductos() {
+      if (!usuarioLogueado) {
+        alert('Por favor, inicia sesión primero.');
+        return;
+      }
+      const busqueda = document.getElementById('buscarProducto').value.toLowerCase();
+      const tabla = document.getElementById('tablaInventario').getElementsByTagName('tbody')[0];
+      tabla.innerHTML = '';
+      const resultados = inventario.filter(p => p.nombre.toLowerCase().includes(busqueda));
+      resultados.forEach(producto => {
+        const fila = tabla.insertRow();
+        fila.insertCell(0).textContent = producto.nombre;
+        fila.insertCell(1).textContent = `${producto.precio} FCFA`;
+        fila.insertCell(2).textContent = producto.stock;
+        fila.insertCell(3).textContent = producto.categoria;
+      });
+    }
+
+    // Guardar Pedido
+    function guardarPedido() {
+      if (!usuarioLogueado) {
+        alert('Por favor, inicia sesión primero.');
+        return;
+      }
+      const pedidoId = document.getElementById('pedidoId').value.trim();
+      const producto = document.getElementById('productoPedido').value;
+      const cantidadInput = document.getElementById('cantidadPedido').value;
+      const cantidad = parseInt(cantidadInput) || 0;
+      const cliente = document.getElementById('clientePedido').value.trim();
+
+      if (!producto || cantidad <= 0 || !cliente) {
+        alert('Por favor, complete todos los campos correctamente.');
+        return;
+      }
+
+      const productoData = inventario.find(p => p.nombre === producto);
+      if (!productoData) {
+        alert('Producto no encontrado en el inventario.');
+        return;
+      }
+
+      if (pedidoId) {
+        const pedido = pedidos.find(p => p.id == pedidoId);
+        if (pedido) {
+          pedido.producto = producto;
+          pedido.cantidad = cantidad;
+          pedido.cliente = cliente;
+        } else {
+          alert('Pedido no encontrado.');
+          return;
+        }
+      } else {
+        pedidos.push({
+          id: pedidos.length + 1,
+          producto,
+          cantidad,
+          cliente
+        });
+      }
+      actualizarTablaPedidos();
+      document.getElementById('pedidoId').value = '';
+      document.getElementById('productoPedido').value = '';
+      document.getElementById('cantidadPedido').value = '';
+      document.getElementById('clientePedido').value = '';
+      alert('Pedido guardado con éxito.');
+    }
+
+    // Consultar Stock
+    function consultarStock() {
+      if (!usuarioLogueado) {
+        alert('Por favor, inicia sesión primero.');
+        return;
+      }
+      const producto = document.getElementById('productoStock').value;
+      const productoData = inventario.find(p => p.nombre === producto);
+      const resultado = document.getElementById('resultadoStock');
+      if (productoData) {
+        resultado.textContent = `Stock disponible para ${producto}: ${productoData.stock} unidades`;
+      } else {
+        resultado.textContent = 'Por favor, seleccione un producto válido.';
+      }
+    }
+
+    // Generar Factura
+    function generarFactura(ventaId) {
+      if (!usuarioLogueado) {
+        alert('Por favor, inicia sesión primero.');
+        return;
+      }
+      const venta = ventas.find(v => v.id == ventaId);
+      const facturaOutput = document.getElementById('facturaOutput');
+
+      if (!venta) {
+        alert('Venta no encontrada.');
+        return;
+      }
+
+      const productosHTML = venta.productos.map(prod => `
+        <tr>
+          <td>${prod.nombre}</td>
+          <td>${prod.cantidad}</td>
+          <td>${prod.precioUnitario} FCFA</td>
+          <td>${prod.total} FCFA</td>
+        </tr>
+      `).join('');
+
+      const facturaHTML = `
+        <h3>Factura de Venta</h3>
+        <p><strong>Ferretería Benco</strong><br>
+        Dirección: Mercado Semu, Malabo, Guinea Ecuatorial<br>
+        Teléfono: +240 555 661 306<br>
+        Correo: contacto@ferreteriabenco.ge</p>
+        <p><strong>Vendedor:</strong> Emilio Bendje Matala</p>
+        <p><strong>Cliente:</strong> ${venta.cliente}<br>
+        <strong>Fecha:</strong> ${venta.fecha}<br>
+        <strong>Número de Factura:</strong> FAC-${venta.id.toString().padStart(4, '0')}</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Cantidad</th>
+              <th>Precio Unitario</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${productosHTML}
+          </tbody>
+        </table>
+        <p><strong>Método de Pago:</strong> ${venta.metodoPago}</p>
+        <p><strong>Total Factura:</strong> ${venta.total} FCFA</p>
+        <button onclick="descargarFactura(${venta.id})">Descargar como PDF</button>
+      `;
+
+      facturaOutput.innerHTML = facturaHTML;
+      facturaOutput.classList.remove('hidden');
+    }
+
+    // Descargar Factura como PDF
+    function descargarFactura(ventaId) {
+      const facturaOutput = document.getElementById('facturaOutput');
+      const opt = {
+        margin: 1,
+        filename: `Factura_FAC-${ventaId.toString().padStart(4, '0')}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(facturaOutput).save();
+    }
+
+    // Actualizar Tabla de Ventas
+    function actualizarTablaVentas() {
+      console.log('Actualizando tabla de ventas. Ventas actuales:', ventas); // Depuración
+      const tabla = document.getElementById('tablaVentas').getElementsByTagName('tbody')[0];
+      tabla.innerHTML = ''; // Limpiar tabla
+      ventas.forEach(venta => {
+        const fila = tabla.insertRow();
+        fila.insertCell(0).textContent = venta.id;
+        fila.insertCell(1).textContent = venta.productos.map(p => `${p.nombre} (${p.cantidad})`).join(', ');
+        fila.insertCell(2).textContent = `${venta.total} FCFA`;
+        fila.insertCell(3).textContent = venta.cliente;
+        fila.insertCell(4).textContent = venta.metodoPago;
+        fila.insertCell(5).textContent = venta.fecha;
+        const accionCell = fila.insertCell(6);
+        accionCell.innerHTML = `<button onclick="generarFactura(${venta.id})">Ver Factura</button>`;
+      });
+    }
+
+    // Actualizar Tabla de Pedidos
+    function actualizarTablaPedidos() {
+      const tabla = document.getElementById('tablaPedidos').getElementsByTagName('tbody')[0];
+      tabla.innerHTML = '';
+      pedidos.forEach(pedido => {
+        const fila = tabla.insertRow();
+        fila.insertCell(0).textContent = pedido.id;
+        fila.insertCell(1).textContent = pedido.producto;
+        fila.insertCell(2).textContent = pedido.cantidad;
+        fila.insertCell(3).textContent = pedido.cliente;
+      });
+    }
+
+    // Inicializar la página
+    cargarProductos();
+    actualizarTablaVentas();
+  </script>
+</body>
+</html>

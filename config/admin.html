@@ -1,0 +1,753 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Administrador - Ferretería Benco</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: url('Captura de pantalla 2025-06-27 024311.png') no-repeat center center fixed;
+      margin: 0;
+      padding: 0;
+      color: #ffffff;
+      display: flex;
+    }
+    h1, h2 {
+      text-align: center;
+      color: #ffffff;
+    }
+    .sidebar {
+      width: 200px;
+      background-color: #1e1e1e;
+      padding: 20px;
+      height: 100vh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      box-shadow: 2px 0 5px rgba(255, 255, 255, 0.05);
+    }
+    .sidebar h3 {
+      color: #90caf9;
+      margin-bottom: 20px;
+    }
+    .sidebar a {
+      display: block;
+      color: #ffffff;
+      padding: 10px;
+      text-decoration: none;
+      margin-bottom: 10px;
+      border-radius: 4px;
+    }
+    .sidebar a:hover {
+      background-color: #333;
+    }
+    .container {
+      max-width: 900px;
+      margin: 20px 20px 20px 240px;
+      flex-grow: 1;
+    }
+    .section {
+      background-color: #2a5298;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(255, 255, 255, 0.05);
+      margin-bottom: 20px;
+    }
+    .section label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #ffffff;
+    }
+    .section input, .section select, .section textarea {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 10px;
+      border: 1px solid #90caf9;
+      border-radius: 4px;
+      box-sizing: border-box;
+      background-color: #2c2c2c;
+      color: #f5f5f5;
+    }
+    .section button {
+      background-color: #1976d2;
+      color: white;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .section button:hover {
+      background-color: #1565c0;
+    }
+    .delete-btn {
+      background-color: #d32f2f;
+    }
+    .delete-btn:hover {
+      background-color: #b71c1c;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #1e1e1e;
+      box-shadow: 0 2px 5px rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+    }
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #333;
+    }
+    th {
+      background-color: #0d47a1;
+      color: white;
+    }
+    tr:hover {
+      background-color: #333;
+    }
+    .hidden {
+      display: none;
+    }
+    #reportOutput {
+      background-color: #1e1e1e;
+      padding: 20px;
+      border: 1px solid #90caf9;
+      border-radius: 8px;
+      margin-top: 20px;
+      color: #f5f5f5;
+    }
+    #reportOutput h3 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #90caf9;
+    }
+    @media print {
+      .sidebar, .container > *:not(#reportOutput) {
+        display: none;
+      }
+      #reportOutput {
+        border: none;
+        box-shadow: none;
+        margin: 0;
+        width: 100%;
+      }
+    }
+    @media (max-width: 600px) {
+      body {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+      }
+      .container {
+        margin: 20px;
+      }
+      .section input, .section select, .section button {
+        font-size: 14px;
+        padding: 6px;
+      }
+      th, td {
+        font-size: 14px;
+        padding: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h3>Ferretería Benco</h3>
+    <a href="#gestionUsuarios">Gestionar Usuarios</a>
+    <a href="#gestionInventario">Gestionar Inventario</a>
+    <a href="#reportesVentas">Reportes de Ventas</a>
+    <a href="#gestionPedidos">Gestionar Pedidos</a>
+    <a href="#gestionDescuentos">Configurar Descuentos</a>
+    <a href="#gestionResenas">Monitorear Reseñas</a>
+    <a href="#" onclick="cerrarSesion()">Cerrar Sesión</a>
+  </div>
+  <div class="container">
+    <div id="welcomeMessage" class="section">Bienvenido, Administrador</div>
+
+    <!-- Gestionar Usuarios -->
+    <div id="gestionUsuarios" class="section">
+      <h2>Gestionar Usuarios</h2>
+      <label for="usuarioId">ID del Usuario (dejar vacío para nuevo):</label>
+      <input type="text" id="usuarioId" placeholder="ID del usuario (opcional)">
+      <label for="usuarioNombre">Nombre:</label>
+      <input type="text" id="usuarioNombre" placeholder="Nombre completo" required>
+      <label for="usuarioRol">Rol:</label>
+      <select id="usuarioRol" required>
+        <option value="" disabled selected>Selecciona un rol</option>
+        <option value="Cliente">Cliente</option>
+        <option value="Vendedor">Vendedor</option>
+        <option value="Administrador">Administrador</option>
+      </select>
+      <label for="usuarioEmail">Correo Electrónico:</label>
+      <input type="email" id="usuarioEmail" placeholder="Correo electrónico" required>
+      <button onclick="guardarUsuario()">Guardar Usuario</button>
+      <table id="tablaUsuarios">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Rol</th>
+            <th>Correo</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Gestionar Inventario -->
+    <div id="gestionInventario" class="section">
+      <h2>Gestionar Inventario</h2>
+      <label for="productoId">ID del Producto (dejar vacío para nuevo):</label>
+      <input type="text" id="productoId" placeholder="ID del producto (opcional)">
+      <label for="productoNombre">Nombre:</label>
+      <input type="text" id="productoNombre" placeholder="Nombre del producto" required>
+      <label for="productoPrecio">Precio (FCFA):</label>
+      <input type="number" id="productoPrecio" placeholder="Precio" min="0" required>
+      <label for="productoStock">Stock:</label>
+      <input type="number" id="productoStock" placeholder="Stock" min="0" required>
+      <label for="productoCategoria">Categoría:</label>
+      <input type="text" id="productoCategoria" placeholder="Categoría" required>
+      <button onclick="guardarProducto()">Guardar Producto</button>
+      <table id="tablaInventario">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Precio (FCFA)</th>
+            <th>Stock</th>
+            <th>Categoría</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Reportes de Ventas -->
+    <div id="reportesVentas" class="section">
+      <h2>Reportes de Ventas</h2>
+      <label for="fechaInicio">Fecha Inicio:</label>
+      <input type="date" id="fechaInicio">
+      <label for="fechaFin">Fecha Fin:</label>
+      <input type="date" id="fechaFin">
+      <button onclick="generarReporte()">Generar Reporte</button>
+      <div id="reportOutput" class="hidden"></div>
+    </div>
+
+    <!-- Gestionar Pedidos -->
+    <div id="gestionPedidos" class="section">
+      <h2>Gestionar Pedidos</h2>
+      <label for="pedidoId">ID del Pedido (dejar vacío para nuevo):</label>
+      <input type="text" id="pedidoId" placeholder="ID del pedido (opcional)">
+      <label for="productoPedido">Producto:</label>
+      <select id="productoPedido" required>
+        <option value="" disabled selected>Selecciona un producto</option>
+      </select>
+      <label for="cantidadPedido">Cantidad:</label>
+      <input type="number" id="cantidadPedido" placeholder="Cantidad" min="1" required>
+      <label for="clientePedido">Cliente:</label>
+      <input type="text" id="clientePedido" placeholder="Nombre del cliente" required>
+      <label for="tipoPedido">Tipo de Pedido:</label>
+      <select id="tipoPedido" required>
+        <option value="Físico">Físico</option>
+        <option value="Online">Online</option>
+      </select>
+      <button onclick="guardarPedido()">Guardar Pedido</button>
+      <table id="tablaPedidos">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Producto</th>
+            <th>Cantidad</th>
+            <th>Cliente</th>
+            <th>Tipo</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Configurar Descuentos -->
+    <div id="gestionDescuentos" class="section">
+      <h2>Configurar Descuentos/Promociones</h2>
+      <label for="descuentoId">ID del Descuento (dejar vacío para nuevo):</label>
+      <input type="text" id="descuentoId" placeholder="ID del descuento (opcional)">
+      <label for="descuentoProducto">Producto:</label>
+      <select id="descuentoProducto" required>
+        <option value="" disabled selected>Selecciona un producto</option>
+      </select>
+      <label for="descuentoPorcentaje">Porcentaje de Descuento (%):</label>
+      <input type="number" id="descuentoPorcentaje" placeholder="Porcentaje" min="0" max="100" required>
+      <label for="descuentoFechaFin">Fecha de Expiración:</label>
+      <input type="date" id="descuentoFechaFin" required>
+      <button onclick="guardarDescuento()">Guardar Descuento</button>
+      <table id="tablaDescuentos">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Producto</th>
+            <th>Porcentaje</th>
+            <th>Fecha de Expiración</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Monitorear Reseñas -->
+    <div id="gestionResenas" class="section">
+      <h2>Monitorear Reseñas y Comentarios</h2>
+      <table id="tablaResenas">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Cliente</th>
+            <th>Producto</th>
+            <th>Comentario</th>
+            <th>Calificación</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Verificar si el usuario está logueado como administrador
+    window.onload = function() {
+      if (!localStorage.getItem('usuarioLogueado') || localStorage.getItem('usuarioRol') !== 'Administrador') {
+        alert('Acceso restringido. Inicia sesión como administrador.');
+        window.location.href = 'login.html';
+        return;
+      }
+      cargarProductos();
+      actualizarTablaUsuarios();
+      actualizarTablaInventario();
+      actualizarTablaPedidos();
+      actualizarTablaDescuentos();
+      actualizarTablaResenas();
+    };
+
+    // Datos simulados
+    let inventario = [
+      { id: 1, nombre: "Martillo", precio: 10000, stock: 50, categoria: "Herramientas Manuales" },
+      { id: 2, nombre: "Destornillador Phillips", precio: 5000, stock: 100, categoria: "Herramientas Manuales" },
+      // ... (resto del inventario del código original)
+    ];
+    let usuarios = [
+      { id: 1, nombre: "Blas Bodjabe Mpolo", rol: "Vendedor", email: "blas@ferreteriabenco.ge" },
+      { id: 2, nombre: "Juan Pérez", rol: "Cliente", email: "juan@example.com" }
+    ];
+    let ventas = [];
+    let pedidos = [];
+    let descuentos = [];
+    let resenas = [
+      { id: 1, cliente: "Juan Pérez", producto: "Martillo", comentario: "Buen producto", calificacion: 4 },
+      { id: 2, cliente: "Ana Gómez", producto: "Taladro Eléctrico", comentario: "Excelente calidad", calificacion: 5 }
+    ];
+
+    // Cargar productos en selects
+    function cargarProductos() {
+      const selects = [document.getElementById('productoPedido'), document.getElementById('descuentoProducto')];
+      selects.forEach(select => {
+        select.innerHTML = '<option value="" disabled selected>Selecciona un producto</option>';
+        const categorias = [...new Set(inventario.map(p => p.categoria))];
+        categorias.forEach(categoria => {
+          const optgroup = document.createElement('optgroup');
+          optgroup.label = categoria;
+          inventario.filter(p => p.categoria === categoria).forEach(producto => {
+            const option = document.createElement('option');
+            option.value = producto.nombre;
+            option.textContent = `${producto.nombre} - ${producto.precio} FCFA (Stock: ${producto.stock})`;
+            optgroup.appendChild(option);
+          });
+          select.appendChild(optgroup);
+        });
+      });
+    }
+
+    // Gestionar Usuarios
+    function guardarUsuario() {
+      const id = document.getElementById('usuarioId').value.trim();
+      const nombre = document.getElementById('usuarioNombre').value.trim();
+      const rol = document.getElementById('usuarioRol').value;
+      const email = document.getElementById('usuarioEmail').value.trim();
+
+      if (!nombre || !rol || !email) {
+        alert('Por favor, complete todos los campos.');
+        return;
+      }
+
+      if (id) {
+        const usuario = usuarios.find(u => u.id == id);
+        if (usuario) {
+          usuario.nombre = nombre;
+          usuario.rol = rol;
+          usuario.email = email;
+        } else {
+          alert('Usuario no encontrado.');
+          return;
+        }
+      } else {
+        usuarios.push({
+          id: usuarios.length + 1,
+          nombre,
+          rol,
+          email
+        });
+      }
+      actualizarTablaUsuarios();
+      document.getElementById('usuarioId').value = '';
+      document.getElementById('usuarioNombre').value = '';
+      document.getElementById('usuarioRol').value = '';
+      document.getElementById('usuarioEmail').value = '';
+      alert('Usuario guardado con éxito.');
+    }
+
+    function eliminarUsuario(id) {
+      usuarios = usuarios.filter(u => u.id != id);
+      actualizarTablaUsuarios();
+      alert('Usuario eliminado con éxito.');
+    }
+
+    function actualizarTablaUsuarios() {
+      const tabla = document.getElementById('tablaUsuarios').getElementsByTagName('tbody')[0];
+      tabla.innerHTML = '';
+      usuarios.forEach(usuario => {
+        const fila = tabla.insertRow();
+        fila.insertCell(0).textContent = usuario.id;
+        fila.insertCell(1).textContent = usuario.nombre;
+        fila.insertCell(2).textContent = usuario.rol;
+        fila.insertCell(3).textContent = usuario.email;
+        fila.insertCell(4).innerHTML = `<button class="delete-btn" onclick="eliminarUsuario(${usuario.id})">Eliminar</button>`;
+      });
+    }
+
+    // Gestionar Inventario
+    function guardarProducto() {
+      const id = document.getElementById('productoId').value.trim();
+      const nombre = document.getElementById('productoNombre').value.trim();
+      const precio = parseFloat(document.getElementById('productoPrecio').value) || 0;
+      const stock = parseInt(document.getElementById('productoStock').value) || 0;
+      const categoria = document.getElementById('productoCategoria').value.trim();
+
+      if (!nombre || precio <= 0 || stock < 0 || !categoria) {
+        alert('Por favor, complete todos los campos correctamente.');
+        return;
+      }
+
+      if (id) {
+        const producto = inventario.find(p => p.id == id);
+        if (producto) {
+          producto.nombre = nombre;
+          producto.precio = precio;
+          producto.stock = stock;
+          producto.categoria = categoria;
+        } else {
+          alert('Producto no encontrado.');
+          return;
+        }
+      } else {
+        inventario.push({
+          id: inventario.length + 1,
+          nombre,
+          precio,
+          stock,
+          categoria
+        });
+      }
+      actualizarTablaInventario();
+      cargarProductos();
+      document.getElementById('productoId').value = '';
+      document.getElementById('productoNombre').value = '';
+      document.getElementById('productoPrecio').value = '';
+      document.getElementById('productoStock').value = '';
+      document.getElementById('productoCategoria').value = '';
+      alert('Producto guardado con éxito.');
+    }
+
+    function eliminarProducto(id) {
+      inventario = inventario.filter(p => p.id != id);
+      actualizarTablaInventario();
+      cargarProductos();
+      alert('Producto eliminado con éxito.');
+    }
+
+    function actualizarTablaInventario() {
+      const tabla = document.getElementById('tablaInventario').getElementsByTagName('tbody')[0];
+      tabla.innerHTML = '';
+      inventario.forEach(producto => {
+        const fila = tabla.insertRow();
+        fila.insertCell(0).textContent = producto.nombre;
+        fila.insertCell(1).textContent = `${producto.precio} FCFA`;
+        fila.insertCell(2).textContent = producto.stock;
+        fila.insertCell(3).textContent = producto.categoria;
+        fila.insertCell(4).innerHTML = `<button class="delete-btn" onclick="eliminarProducto(${producto.id})">Eliminar</button>`;
+      });
+    }
+
+    // Generar Reporte de Ventas
+    function generarReporte() {
+      const fechaInicio = new Date(document.getElementById('fechaInicio').value);
+      const fechaFin = new Date(document.getElementById('fechaFin').value);
+      const reportOutput = document.getElementById('reportOutput');
+
+      if (!fechaInicio || !fechaFin) {
+        alert('Por favor, seleccione un rango de fechas válido.');
+        return;
+      }
+
+      const ventasFiltradas = ventas.filter(venta => {
+        const fechaVenta = new Date(venta.fecha);
+        return fechaVenta >= fechaInicio && fechaVenta <= fechaFin;
+      });
+
+      const totalVentas = ventasFiltradas.reduce((sum, venta) => sum + venta.total, 0);
+      const productosVendidos = ventasFiltradas.flatMap(venta => venta.productos).reduce((acc, prod) => {
+        acc[prod.nombre] = (acc[prod.nombre] || 0) + prod.cantidad;
+        return acc;
+      }, {});
+
+      const reporteHTML = `
+        <h3>Reporte de Ventas</h3>
+        <p><strong>Período:</strong> ${fechaInicio.toLocaleDateString('es-ES')} - ${fechaFin.toLocaleDateString('es-ES')}</p>
+        <p><strong>Total Ventas:</strong> ${totalVentas} FCFA</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Cantidad Vendida</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${Object.entries(productosVendidos).map(([nombre, cantidad]) => `
+              <tr>
+                <td>${nombre}</td>
+                <td>${cantidad}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        <button onclick="descargarReporte()">Descargar como PDF</button>
+      `;
+
+      reportOutput.innerHTML = reporteHTML;
+      reportOutput.classList.remove('hidden');
+    }
+
+    function descargarReporte() {
+      const reportOutput = document.getElementById('reportOutput');
+      const opt = {
+        margin: 1,
+        filename: `Reporte_Ventas_${new Date().toISOString().split('T')[0]}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(reportOutput).save();
+    }
+
+    // Gestionar Pedidos
+    function guardarPedido() {
+      const id = document.getElementById('pedidoId').value.trim();
+      const producto = document.getElementById('productoPedido').value;
+      const cantidad = parseInt(document.getElementById('cantidadPedido').value) || 0;
+      const cliente = document.getElementById('clientePedido').value.trim();
+      const tipo = document.getElementById('tipoPedido').value;
+
+      if (!producto || cantidad <= 0 || !cliente || !tipo) {
+        alert('Por favor, complete todos los campos correctamente.');
+        return;
+      }
+
+      const productoData = inventario.find(p => p.nombre === producto);
+      if (!productoData) {
+        alert('Producto no encontrado en el inventario.');
+        return;
+      }
+
+      if (id) {
+        const pedido = pedidos.find(p => p.id == id);
+        if (pedido) {
+          pedido.producto = producto;
+          pedido.cantidad = cantidad;
+          pedido.cliente = cliente;
+          pedido.tipo = tipo;
+        } else {
+          alert('Pedido no encontrado.');
+          return;
+        }
+      } else {
+        pedidos.push({
+          id: pedidos.length + 1,
+          producto,
+          cantidad,
+          cliente,
+          tipo
+        });
+      }
+      actualizarTablaPedidos();
+      document.getElementById('pedidoId').value = '';
+      document.getElementById('productoPedido').value = '';
+      document.getElementById('cantidadPedido').value = '';
+      document.getElementById('clientePedido').value = '';
+      document.getElementById('tipoPedido').value = 'Físico';
+      alert('Pedido guardado con éxito.');
+    }
+
+    function eliminarPedido(id) {
+      pedidos = pedidos.filter(p => p.id != id);
+      actualizarTablaPedidos();
+      alert('Pedido eliminado con éxito.');
+    }
+
+    function actualizarTablaPedidos() {
+      const tabla = document.getElementById('tablaPedidos').getElementsByTagName('tbody')[0];
+      tabla.innerHTML = '';
+      pedidos.forEach(pedido => {
+        const fila = tabla.insertRow();
+        fila.insertCell(0).textContent = pedido.id;
+        fila.insertCell(1).textContent = pedido.producto;
+        fila.insertCell(2).textContent = pedido.cantidad;
+        fila.insertCell(3).textContent = pedido.cliente;
+        fila.insertCell(4).textContent = pedido.tipo;
+        fila.insertCell(5).innerHTML = `<button class="delete-btn" onclick="eliminarPedido(${pedido.id})">Eliminar</button>`;
+      });
+    }
+
+    // Gestionar Descuentos
+    function guardarDescuento() {
+      const id = document.getElementById('descuentoId').value.trim();
+      const producto = document.getElementById('descuentoProducto').value;
+      const porcentaje = parseInt(document.getElementById('descuentoPorcentaje').value) || 0;
+      const fechaFin = document.getElementById('descuentoFechaFin').value;
+
+      if (!producto || porcentaje <= 0 || porcentaje > 100 || !fechaFin) {
+        alert('Por favor, complete todos los campos correctamente.');
+        return;
+      }
+
+      if (id) {
+        const descuento = descuentos.find(d => d.id == id);
+        if (descuento) {
+          descuento.producto = producto;
+          descuento.porcentaje = porcentaje;
+          descuento.fechaFin = fechaFin;
+        } else {
+          alert('Descuento no encontrado.');
+          return;
+        }
+      } else {
+        descuentos.push({
+          id: descuentos.length + 1,
+          producto,
+          porcentaje,
+          fechaFin
+        });
+      }
+      actualizarTablaDescuentos();
+      document.getElementById('descuentoId').value = '';
+      document.getElementById('descuentoProducto').value = '';
+      document.getElementById('descuentoPorcentaje').value = '';
+      document.getElementById('descuentoFechaFin').value = '';
+      alert('Descuento guardado con éxito.');
+    }
+
+    function eliminarDescuento(id) {
+      descuentos = descuentos.filter(d => d.id != id);
+      actualizarTablaDescuentos();
+      alert('Descuento eliminado con éxito.');
+    }
+
+    function actualizarTablaDescuentos() {
+      const tabla = document.getElementById('tablaDescuentos').getElementsByTagName('tbody')[0];
+      tabla.innerHTML = '';
+      descuentos.forEach(descuento => {
+        const fila = tabla.insertRow();
+        fila.insertCell(0).textContent = descuento.id;
+        fila.insertCell(1).textContent = descuento.producto;
+        fila.insertCell(2).textContent = `${descuento.porcentaje}%`;
+        fila.insertCell(3).textContent = descuento.fechaFin;
+        fila.insertCell(4).innerHTML = `<button class="delete-btn" onclick="eliminarDescuento(${descuento.id})">Eliminar</button>`;
+      });
+    }
+
+    // Monitorear Reseñas
+    function eliminarResena(id) {
+      resenas = resenas.filter(r => r.id != id);
+      actualizarTablaResenas();
+      alert('Reseña eliminada con éxito.');
+    }
+
+    function actualizarTablaResenas() {
+      const tabla = document.getElementById('tablaResenas').getElementsByTagName('tbody')[0];
+      tabla.innerHTML = '';
+      resenas.forEach(resena => {
+        const fila = tabla.insertRow();
+        fila.insertCell(0).textContent = resena.id;
+        fila.insertCell(1).textContent = resena.cliente;
+        fila.insertCell(2).textContent = resena.producto;
+        fila.insertCell(3).textContent = resena.comentario;
+        fila.insertCell(4).textContent = resena.calificacion;
+        fila.insertCell(5).innerHTML = `<button class="delete-btn" onclick="eliminarResena(${resena.id})">Eliminar</button>`;
+      });
+    }
+
+    // Cerrar Sesión
+    function cerrarSesion() {
+      localStorage.removeItem('usuarioLogueado');
+      localStorage.removeItem('usuarioRol');
+      window.location.href = 'login.html';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Acerca de BENCO - Ferretería</title>
+  <style>
+    /* Fondo con degradado azul */
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      color: white;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+    h1 {
+      font-weight: 700;
+      font-size: 2.8rem;
+      margin-bottom: 10px;
+      text-align: center;
+      letter-spacing: 2px;
+    }
+    .info {
+      font-size: 1.2rem;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .contacto {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-bottom: 30px;
+    }
+    .contacto a {
+      display: inline-block;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background-color: rgba(255,255,255,0.15);
+      transition: background-color 0.3s ease, transform 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .contacto a:hover {
+      background-color: #fff;
+      transform: scale(1.1);
+    }
+    .contacto img {
+      width: 30px;
+      height: 30px;
+      filter: invert(100%);
+      transition: filter 0.3s ease;
+    }
+    .contacto a:hover img {
+      filter: invert(20%) sepia(100%) saturate(300%) hue-rotate(190deg);
+    }
+    .datos-contacto p {
+      font-size: 1.1rem;
+      margin: 8px 0;
+      text-align: center;
+    }
+    .datos-contacto a {
+      color: #bbe1fa;
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.3s ease;
+    }
+    .datos-contacto a:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+
+    @media (max-width: 400px) {
+      body {
+        padding: 20px;
+      }
+      .contacto {
+        gap: 20px;
+      }
+      .contacto a {
+        width: 50px;
+        height: 50px;
+      }
+      .contacto img {
+        width: 24px;
+        height: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>FERRETERÍA BENCO</h1>
+  <p class="info">Situada en Malabo, Mercado Semu.</p>
+
+  <div class="contacto">
+    <!-- WhatsApp -->
+    <a href="https://wa.me/555662789" target="_blank" title="WhatsApp">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp">
+    </a>
+
+    <!-- Instagram -->
+    <a href="https://instagram.com/benco_ferreteria" target="_blank" title="Instagram">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/e/e7/Instagram_logo_2016.svg" alt="Instagram">
+    </a>
+
+    <!-- Facebook -->
+    <a href="https://facebook.com/bencoferreteria" target="_blank" title="Facebook">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/5/51/Facebook_f_logo_%282019%29.svg" alt="Facebook">
+    </a>
+      </div>
+
+  <div class="datos-contacto">
+    <p><strong>Correo electrónico:</strong> <a href="mailto:benco.ferreteria@gmail.com">benco.ferreteria@gmail.com</a></p>
+    <p><strong>Ubicación:</strong> Mercado Semu, Malabo</p>
+    <p><strong>Teléfono:</strong> <a href="tel:+555662789">555 662 789</a></p>
+  </div>
+
+</body>
+</html>
+

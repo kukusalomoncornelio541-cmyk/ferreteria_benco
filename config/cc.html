@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Clientes - Ferretería Benco</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: linear-gradient(to bottom, #1e3a8a, #1e1e1e);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden; /* Evitar scroll horizontal al abrir sidebar */
+    }
+    .card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 15px rgba(0, 0, 0, 0.3);
+    }
+    .product-img {
+      width: 100%;
+      max-height: 200px;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+
+    /* Sidebar historial */
+    #sidebarHistorial {
+      position: fixed;
+      top: 0;
+      right: -350px; /* oculto inicialmente */
+      width: 350px;
+      height: 100vh;
+      background-color: #1f2937; /* bg-gray-800 */
+      color: #cbd5e1; /* text-gray-400 */
+      box-shadow: -4px 0 12px rgba(0,0,0,0.7);
+      transition: right 0.3s ease;
+      padding: 1.5rem;
+      overflow-y: auto;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+    }
+    #sidebarHistorial.open {
+      right: 0;
+    }
+
+    #sidebarHistorial h2 {
+      color: #60a5fa; /* text-blue-400 */
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+    #sidebarHistorial ul {
+      flex-grow: 1;
+      overflow-y: auto;
+    }
+    #sidebarHistorial li {
+      margin-bottom: 1rem;
+      border-bottom: 1px solid #374151; /* gray-700 */
+      padding-bottom: 0.5rem;
+    }
+    #sidebarHistorial li:last-child {
+      border-bottom: none;
+    }
+    #sidebarHistorial .close-btn {
+      align-self: flex-end;
+      cursor: pointer;
+      background-color: transparent;
+      border: none;
+      font-size: 1.5rem;
+      color: #60a5fa;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body class="text-white">
+
+<header class="bg-gray-900 p-4">
+  <div class="container mx-auto flex justify-between items-center">
+    <h1 class="text-xl font-bold text-blue-300">Panel del Cliente</h1>
+    <button id="btnVerHistorial" class="bg-blue-600 py-2 px-4 rounded hover:bg-blue-700">Historial de Pedidos</button>
+  </div>
+</header>
+
+<main class="container mx-auto p-6">
+  <!-- Buscador y Filtro -->
+  <div class="flex flex-col sm:flex-row gap-4 mb-6">
+    <input type="text" id="buscarProducto" placeholder="Buscar producto..." class="flex-1 p-3 bg-gray-700 border border-blue-500 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+    <select id="filtroCategoria" class="p-3 bg-gray-700 border border-blue-500 rounded-lg text-white">
+      <option value="">Todas las categorías</option>
+    </select>
+  </div>
+
+  <!-- Catálogo -->
+  <section>
+    <h2 class="text-3xl font-semibold text-blue-200 mb-4">Catálogo</h2>
+    <div id="catalogo" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </section>
+
+  <!-- Carrito -->
+  <section class="mt-12 bg-gray-800 p-6 rounded-lg">
+    <h2 class="text-2xl text-blue-300 mb-4">🛒 Carrito</h2>
+    <ul id="carrito" class="mb-4 space-y-2"></ul>
+    <p class="text-lg text-blue-200">Total: <span id="total">0</span> FCFA</p>
+    <button onclick="pagar()" class="mt-4 bg-green-600 py-2 px-4 rounded hover:bg-green-700">Pagar ahora</button>
+  </section>
+
+  <!-- Pedidos en curso -->
+  <section class="mt-12">
+    <h2 class="text-2xl text-blue-300 mb-4">📦 Pedidos en curso</h2>
+    <ul id="pedidos" class="space-y-4 text-gray-200"></ul>
+  </section>
+</main>
+
+<!-- Sidebar Historial -->
+<aside id="sidebarHistorial" aria-label="Historial de Pedidos">
+  <button class="close-btn" aria-label="Cerrar historial">&times;</button>
+  <h2>📋 Historial de Pedidos</h2>
+  <ul id="historialLista"></ul>
+</aside>
+
+<script>
+  const inventario = [
+    { id: 1, nombre: "Martillo", precio: 10000, stock: 50, categoria: "Herramientas Manuales", imagen: "descarga (4).png" },
+    { id: 2, nombre: "Destornillador Phillips", precio: 5000, stock: 100, categoria: "Herramientas Manuales", imagen: "destornillador.png" },
+    { id: 3, nombre: "Llave Inglesa", precio: 12000, stock: 40, categoria: "Herramientas Manuales", imagen: "llave_inglesa.jpeg" },
+    { id: 4, nombre: "Cincel", precio: 8000, stock: 60, categoria: "Herramientas Manuales", imagen: "cincel.png" },
+    { id: 5, nombre: "Alicate de Punta Fina", precio: 7000, stock: 80, categoria: "Herramientas Manuales", imagen: "alicate_punta_fina.png" },
+    { id: 6, nombre: "Serrucho", precio: 15000, stock: 30, categoria: "Herramientas Manuales", imagen: "serucho.png" },
+    { id: 7, nombre: "Cutter", precio: 3500, stock: 120, categoria: "Herramientas Manuales", imagen: "cutter.png" },
+    { id: 8, nombre: "Taladro Eléctrico", precio: 50000, stock: 20, categoria: "Herramientas Eléctricas", imagen: "taladro.png" },
+    { id: 9, nombre: "Sierra Circular", precio: 80000, stock: 15, categoria: "Herramientas Eléctricas", imagen: "cierra_circular.jpg" },
+    { id: 10, nombre: "Lijadora Orbital", precio: 45000, stock: 25, categoria: "Herramientas Eléctricas", imagen: "lijadora_prnital.png" },
+    { id: 11, nombre: "Amoladora Angular", precio: 60000, stock: 18, categoria: "Herramientas Eléctricas", imagen: "amoladora-angular-compacta-dwe4020-mercantilleon.jpg" },
+    { id: 12, nombre: "Pistola de Calor", precio: 30000, stock: 30, categoria: "Herramientas Eléctricas", imagen: "pistola de caalor.png" },
+    { id: 13, nombre: "Taladro Percutor", precio: 70000, stock: 12, categoria: "Herramientas Eléctricas", imagen: "taladro percutor.png" },
+    { id: 14, nombre: "Sierra Caladora", precio: 55000, stock: 22, categoria: "Herramientas Eléctricas", imagen: "cierra_caladora.jpeg" },
+    { id: 15, nombre: "Cemento (50kg)", precio: 6500, stock: 200, categoria: "Materiales de Construcción", imagen: "cemento.jpeg" },
+    { id: 16, nombre: "Ladrillo Común", precio: 300, stock: 1000, categoria: "Materiales de Construcción", imagen: "ladrillo.jpeg" },
+    { id: 17, nombre: "Arena (m³)", precio: 25000, stock: 50, categoria: "Materiales de Construcción", imagen: "images/martillo.png" },
+    { id: 18, nombre: "Grava (m³)", precio: 30000, stock: 40, categoria: "Materiales de Construcción", imagen: "images/martillo.png" },
+    { id: 19, nombre: "Varilla de Acero (6m)", precio: 10000, stock: 150, categoria: "Materiales de Construcción", imagen: "varilla.jpeg" },
+    { id: 20, nombre: "Bloque de Concreto", precio: 800, stock: 500, categoria: "Materiales de Construcción", imagen: "bloque.jpeg" },
+    { id: 21, nombre: "Malla Electrosoldada", precio: 40000, stock: 30, categoria: "Materiales de Construcción", imagen: "mallaelectrosada.jpeg" },
+    { id: 22, nombre: "Pintura Blanca (1L)", precio: 15000, stock: 60, categoria: "Pinturas y Acabados", imagen: "pintura.jpeg" },
+    { id: 23, nombre: "Pintura Acrílica (4L)", precio: 40000, stock: 25, categoria: "Pinturas y Acabados", imagen: "pintura-acrilica.jpg" },
+    { id: 24, nombre: "Esmalte Sintético (1L)", precio: 12000, stock: 50, categoria: "Pinturas y Acabados", imagen: "esmalte.jpeg" },
+    { id: 25, nombre: "Barniz (1L)", precio: 10000, stock: 40, categoria: "Pinturas y Acabados", imagen: "barnoz.jpg" },
+    { id: 26, nombre: "Pintura Epóxica (1L)", precio: 20000, stock: 30, categoria: "Pinturas y Acabados", imagen: "expotica.jpeg" },
+    { id: 27, nombre: "Sellador (1L)", precio: 8000, stock: 45, categoria: "Pinturas y Acabados", imagen: "sellador.jpeg" },
+    { id: 28, nombre: "Pintura Spray", precio: 5000, stock: 80, categoria: "Pinturas y Acabados", imagen: "spray.jpeg" },
+    { id: 29, nombre: "Clavos (1kg)", precio: 3000, stock: 200, categoria: "Fijaciones", imagen: "clavos.jpeg" },
+    { id: 30, nombre: "Tornillos para Madera (100u)", precio: 4000, stock: 150, categoria: "Fijaciones", imagen: "tornillod.jpeg" },
+    { id: 31, nombre: "Tacos de Expansión (50u)", precio: 2500, stock: 200, categoria: "Fijaciones", imagen: "tacos.jpeg" },
+    { id: 32, nombre: "Pijas para Drywall (100u)", precio: 3500, stock: 180, categoria: "Fijaciones", imagen: "pijas.webp" },
+    { id: 33, nombre: "Remaches (100u)", precio: 5000, stock: 120, categoria: "Fijaciones", imagen: "pijas.jpg" },
+    { id: 34, nombre: "Anclajes Metálicos (50u)", precio: 6000, stock: 100, categoria: "Fijaciones", imagen: "anclaje.jpeg" },
+    { id: 35, nombre: "Bisagras (par)", precio: 2000, stock: 90, categoria: "Fijaciones", imagen: "bisagras.jpeg" }
+  ];
+
+  const carrito = [];
+  const pedidos = JSON.parse(localStorage.getItem("pedidos") || "[]");
+
+  function cargarCategorias() {
+    const select = document.getElementById("filtroCategoria");
+    const categorias = [...new Set(inventario.map(p => p.categoria))];
+    categorias.forEach(cat => {
+      const option = document.createElement("option");
+      option.value = cat;
+      option.textContent = cat;
+      select.appendChild(option);
+    });
+  }
+
+  function renderCatalogo() {
+    const busqueda = document.getElementById("buscarProducto").value.toLowerCase().trim();
+    const categoria = document.getElementById("filtroCategoria").value;
+    const grid = document.getElementById("catalogo");
+    grid.innerHTML = "";
+
+    let filtrados = inventario;
+    if (busqueda) {
+      filtrados = filtrados.filter(p => p.nombre.toLowerCase().includes(busqueda));
+    }
+    if (categoria) {
+      filtrados = filtrados.filter(p => p.categoria === categoria);
+    }
+
+    if (filtrados.length === 0) {
+      grid.innerHTML = '<p class="text-gray-400">No se encontraron productos.</p>';
+      return;
+    }
+
+    filtrados.forEach(prod => {
+      const div = document.createElement("div");
+      div.className = "card bg-gray-900 p-4 rounded-lg shadow-lg";
+      div.innerHTML = `
+        <img src="${prod.imagen}" alt="${prod.nombre}" class="product-img mb-4">
+        <h3 class="text-lg font-semibold text-blue-200">${prod.nombre}</h3>
+        <p class="text-gray-400">Precio: ${prod.precio} FCFA</p>
+        <p class="text-gray-400">Stock: ${prod.stock}</p>
+        <p class="text-gray-400">Categoría: ${prod.categoria}</p>
+        <button onclick="agregarAlCarrito(${prod.id})" class="mt-2 bg-blue-600 py-1 px-3 rounded hover:bg-blue-700">Agregar al carrito</button>
+      `;
+      grid.appendChild(div);
+    });
+  }
+
+  function agregarAlCarrito(id) {
+    const producto = inventario.find(p => p.id === id);
+    if (producto) {
+      carrito.push(producto);
+      renderCarrito();
+    }
+  }
+
+  function renderCarrito() {
+    const lista = document.getElementById("carrito");
+    const totalSpan = document.getElementById("total");
+    lista.innerHTML = "";
+    let total = 0;
+
+    carrito.forEach((item, index) => {
+      total += item.precio;
+      const li = document.createElement("li");
+      li.innerHTML = `${item.nombre} - ${item.precio} FCFA <button onclick="eliminarDelCarrito(${index})" class="ml-2 text-red-400 hover:text-red-600">❌</button>`;
+      lista.appendChild(li);
+    });
+
+    totalSpan.textContent = total;
+  }
+
+  function eliminarDelCarrito(index) {
+    carrito.splice(index, 1);
+    renderCarrito();
+  }
+
+  function pagar() {
+    if (carrito.length === 0) {
+      alert("El carrito está vacío.");
+      return;
+    }
+
+    const nuevoPedido = {
+      fecha: new Date().toLocaleString(),
+      productos: [...carrito],
+      total: carrito.reduce((sum, p) => sum + p.precio, 0),
+      estado: "En preparación"
+    };
+
+    pedidos.push(nuevoPedido);
+    localStorage.setItem("pedidos", JSON.stringify(pedidos));
+    carrito.length = 0;
+    renderCarrito();
+    renderPedidos();
+    alert("Compra realizada con éxito.");
+  }
+
+  // Renderiza pedidos en curso con detalle de productos y estado
+  function renderPedidos() {
+    const lista = document.getElementById("pedidos");
+    lista.innerHTML = "";
+    pedidos.forEach((pedido, idx) => {
+      const li = document.createElement("li");
+      li.className = "bg-gray-700 p-4 rounded-lg";
+      li.innerHTML = `
+        <strong>${pedido.fecha}</strong><br>
+        Productos: <ul class="ml-4 list-disc text-gray-300">${pedido.productos.map(p => `<li>${p.nombre} (${p.precio} FCFA)</li>`).join('')}</ul>
+        <p class="mt-2 font-semibold">Total: ${pedido.total} FCFA</p>
+        <p>Estado: <span class="text-yellow-400">${pedido.estado}</span></p>
+      `;
+      lista.appendChild(li);
+    });
+  }
+
+  // Sidebar historial
+  const sidebar = document.getElementById("sidebarHistorial");
+  const btnHistorial = document.getElementById("btnVerHistorial");
+  const btnCerrar = sidebar.querySelector(".close-btn");
+  const historialLista = document.getElementById("historialLista");
+
+  function abrirHistorial() {
+    renderHistorial();
+    sidebar.classList.add("open");
+  }
+  function cerrarHistorial() {
+    sidebar.classList.remove("open");
+  }
+
+  function renderHistorial() {
+    historialLista.innerHTML = "";
+    if (pedidos.length === 0) {
+      historialLista.innerHTML = "<p>No hay pedidos en el historial.</p>";
+      return;
+    }
+    pedidos.forEach((pedido, idx) => {
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <strong>${pedido.fecha}</strong><br>
+        <ul class="ml-4 list-disc text-gray-300">${pedido.productos.map(p => `<li>${p.nombre} (${p.precio} FCFA)</li>`).join('')}</ul>
+        <p class="font-semibold">Total: ${pedido.total} FCFA</p>
+        <p>Estado: <span class="text-yellow-400">${pedido.estado}</span></p>
+      `;
+      historialLista.appendChild(li);
+    });
+  }
+
+  btnHistorial.addEventListener("click", abrirHistorial);
+  btnCerrar.addEventListener("click", cerrarHistorial);
+
+  // Cargar todo inicialmente
+  cargarCategorias();
+  renderCatalogo();
+  renderCarrito();
+  renderPedidos();
+
+  // Event listeners búsqueda y filtro
+  document.getElementById("buscarProducto").addEventListener("input", renderCatalogo);
+  document.getElementById("filtroCategoria").addEventListener("change", renderCatalogo);
+</script>
+
+</body>
+</html>

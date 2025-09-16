@@ -1,0 +1,88 @@
+Sesión iniciada: Array
+(
+    [csrf_token] => e37207794da81c9bc5960d84aa341479c00b35643ad51e20726f2234ec27ef3d
+    [user_id] => 4
+)
+
+Sesión iniciada: Array
+(
+    [csrf_token] => e37207794da81c9bc5960d84aa341479c00b35643ad51e20726f2234ec27ef3d
+    [user_id] => 4
+)
+
+Sesión iniciada: Array
+(
+    [csrf_token] => e37207794da81c9bc5960d84aa341479c00b35643ad51e20726f2234ec27ef3d
+    [user_id] => 4
+)
+
+Sesión iniciada: Array
+(
+    [csrf_token] => e37207794da81c9bc5960d84aa341479c00b35643ad51e20726f2234ec27ef3d
+    [user_id] => 4
+)
+
+Sesión iniciada: Array
+(
+    [csrf_token] => e37207794da81c9bc5960d84aa341479c00b35643ad51e20726f2234ec27ef3d
+    [user_id] => 4
+)
+
+Sesión iniciada: Array
+(
+    [csrf_token] => e37207794da81c9bc5960d84aa341479c00b35643ad51e20726f2234ec27ef3d
+    [user_id] => 4
+)
+
+Sesión iniciada: Array
+(
+    [csrf_token] => 26795f74e395acee1403ffbe2afbe160fa04b04beb830addf8cccd11de360fba
+    [user_id] => 5
+)
+
+Sesión iniciada: Array
+(
+    [csrf_token] => 21bb951ddd2c96a78f62cebf7cff6d7ca75528132a72e196bc49a2f9d5e52ffa
+    [user_id] => 5
+    [rol] => admin
+)
+
+Sesión iniciada: Array
+(
+    [csrf_token] => 21bb951ddd2c96a78f62cebf7cff6d7ca75528132a72e196bc49a2f9d5e52ffa
+    [user_id] => 4
+    [rol] => vendedor
+)
+
+Sesión iniciada: Array
+(
+    [csrf_token] => 712ba49c7fecae1f86135aea1dfb3b128db200a5568031bef7bcf1572ba61829
+    [user_id] => 5
+    [nombre] => emilio
+    [rol] => admin
+)
+
+Sesión iniciada: Array
+(
+    [csrf_token] => 712ba49c7fecae1f86135aea1dfb3b128db200a5568031bef7bcf1572ba61829
+    [user_id] => 5
+    [nombre] => emilio
+    [rol] => admin
+)
+
+Sesión iniciada: Array
+(
+    [csrf_token] => 712ba49c7fecae1f86135aea1dfb3b128db200a5568031bef7bcf1572ba61829
+    [user_id] => 5
+    [nombre] => emilio
+    [rol] => admin
+)
+
+Sesión iniciada: Array
+(
+    [csrf_token] => 712ba49c7fecae1f86135aea1dfb3b128db200a5568031bef7bcf1572ba61829
+    [user_id] => 5
+    [nombre] => emilio
+    [rol] => admin
+)
+

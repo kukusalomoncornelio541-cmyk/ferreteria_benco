@@ -1,0 +1,237 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><script type="text/javascript">
+  var gk_isXlsx = false;
+  var gk_xlsxFileLookup = {};
+  var gk_fileData = {};
+  function filledCell(cell) {
+    return cell !== '' && cell != null;
+  }
+  function loadFileData(filename) {
+    if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+      try {
+        var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+        var firstSheetName = workbook.SheetNames[0];
+        var worksheet = workbook.Sheets[firstSheetName];
+
+        // Convertir hoja a JSON para filtrar filas vacías
+        var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+        // Filtrar filas vacías (filas donde todas las celdas están vacías, nulas o indefinidas)
+        var filteredData = jsonData.filter(row => row.some(filledCell));
+
+        // Heurística para encontrar la fila de encabezado ignorando filas con menos celdas llenas que la siguiente
+        var headerRowIndex = filteredData.findIndex((row, index) =>
+          row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+        );
+        // Respaldo
+        if (headerRowIndex === -1 || headerRowIndex > 25) {
+          headerRowIndex = 0;
+        }
+
+        // Convertir JSON filtrado de vuelta a CSV
+        var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Crear una nueva hoja desde el array filtrado
+        csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+        return csv;
+      } catch (e) {
+        console.error(e);
+        return "";
+      }
+    }
+    return gk_fileData[filename] || "";
+  }
+</script>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Productos - Ferretería Benco</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: linear-gradient(to bottom, #1e3a8a, #1e1e1e);
+      min-height: 100vh;
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+    }
+    .card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 15px rgba(0, 0, 0, 0.3);
+    }
+    .product-img {
+      width: 100%;
+      max-height: 200px; /* Evita imágenes demasiado grandes */
+      object-fit: contain; /* Asegura que la imagen completa sea visible sin distorsión */
+      border-radius: 8px;
+    }
+    @media (max-width: 768px) {
+      .container {
+        margin-left: 1rem;
+        margin-right: 1rem;
+      }
+      .card {
+        max-width: 100%;
+      }
+      .product-img {
+        max-height: 150px; /* Altura máxima más pequeña para móviles */
+        object-fit: contain;
+      }
+    }
+  </style>
+</head>
+<body class="text-white">
+  <header class="bg-gray-900 p-4">
+    <div class="container mx-auto flex justify-end">
+      <a href="/login" class="bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-200">Iniciar sesión para comprar</a>
+    </div>
+  </header>
+  <main class="container p-6 mx-auto">
+    <!-- Catálogo de Productos -->
+    <section id="catalogoSection" class="mb-8">
+      <h2 class="text-3xl font-semibold text-blue-200 mb-4">Catálogo de Productos</h2>
+      <div class="flex flex-col sm:flex-row gap-4 mb-4">
+        <input type="text" id="buscarProducto" placeholder="Escribe para buscar..." class="flex-1 p-3 bg-gray-700 border border-blue-500 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500" aria-label="Buscar productos">
+        <select id="filtroCategoria" class="p-3 bg-gray-700 border border-blue-500 rounded-lg text-white" aria-label="Filtrar por categoría">
+          <option value="">Todas las categorías</option>
+        </select>
+      </div>
+      <div id="catalogoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+  </main>
+
+  <script>
+    // Inventario
+    const inventario = [
+      { id: 1, nombre: "Martillo", precio: 10000, stock: 50, categoria: "Herramientas Manuales", imagen: "descarga (4).png" },
+      { id: 2, nombre: "Destornillador Phillips", precio: 5000, stock: 100, categoria: "Herramientas Manuales", imagen: "destornillador.png" },
+      { id: 3, nombre: "Llave Inglesa", precio: 12000, stock: 40, categoria: "Herramientas Manuales", imagen: "llave_inglesa.jpeg" },
+      { id: 4, nombre: "Cincel", precio: 8000, stock: 60, categoria: "Herramientas Manuales", imagen: "cincel.png" },
+      { id: 5, nombre: "Alicate de Punta Fina", precio: 7000, stock: 80, categoria: "Herramientas Manuales", imagen: "alicate_punta_fina.png" },
+      { id: 6, nombre: "Serrucho", precio: 15000, stock: 30, categoria: "Herramientas Manuales", imagen: "serucho.png" },
+      { id: 7, nombre: "Cutter", precio: 3500, stock: 120, categoria: "Herramientas Manuales", imagen: "cutter.png" },
+      { id: 8, nombre: "Taladro Eléctrico", precio: 50000, stock: 20, categoria: "Herramientas Eléctricas", imagen: "taladro.png" },
+      { id: 9, nombre: "Sierra Circular", precio: 80000, stock: 15, categoria: "Herramientas Eléctricas", imagen: "cierra_circular.jpg" },
+      { id: 10, nombre: "Lijadora Orbital", precio: 45000, stock: 25, categoria: "Herramientas Eléctricas", imagen: "lijadora_prnital.png" },
+      { id: 11, nombre: "Amoladora Angular", precio: 60000, stock: 18, categoria: "Herramientas Eléctricas", imagen: "amoladora-angular-compacta-dwe4020-mercantilleon.jpg" },
+      { id: 12, nombre: "Pistola de Calor", precio: 30000, stock: 30, categoria: "Herramientas Eléctricas", imagen: "pistola de caalor.png" },
+      { id: 13, nombre: "Taladro Percutor", precio: 70000, stock: 12, categoria: "Herramientas Eléctricas", imagen: "taladro percutor.png" },
+      { id: 14, nombre: "Sierra Caladora", precio: 55000, stock: 22, categoria: "Herramientas Eléctricas", imagen: "cierra_caladora.jpeg" },
+      { id: 15, nombre: "Cemento (50kg)", precio: 6500, stock: 200, categoria: "Materiales de Construcción", imagen: "cemento.jpeg" },
+      { id: 16, nombre: "Ladrillo Común", precio: 300, stock: 1000, categoria: "Materiales de Construcción", imagen: "ladrillo.jpeg" },
+      { id: 17, nombre: "Arena (m³)", precio: 25000, stock: 50, categoria: "Materiales de Construcción", imagen: "images/martillo.png" },
+      { id: 18, nombre: "Grava (m³)", precio: 30000, stock: 40, categoria: "Materiales de Construcción", imagen: "images/martillo.png" },
+      { id: 19, nombre: "Varilla de Acero (6m)", precio: 10000, stock: 150, categoria: "Materiales de Construcción", imagen: "varilla.jpeg" },
+      { id: 20, nombre: "Bloque de Concreto", precio: 800, stock: 500, categoria: "Materiales de Construcción", imagen: "bloque.jpeg" },
+      { id: 21, nombre: "Malla Electrosoldada", precio: 40000, stock: 30, categoria: "Materiales de Construcción", imagen: "mallaelectrosada.jpeg" },
+      { id: 22, nombre: "Pintura Blanca (1L)", precio: 15000, stock: 60, categoria: "Pinturas y Acabados", imagen: "pintura.jpeg" },
+      { id: 23, nombre: "Pintura Acrílica (4L)", precio: 40000, stock: 25, categoria: "Pinturas y Acabados", imagen: "pintura-acrilica.jpg" },
+      { id: 24, nombre: "Esmalte Sintético (1L)", precio: 12000, stock: 50, categoria: "Pinturas y Acabados", imagen: "esmalte.jpeg" },
+      { id: 25, nombre: "Barniz (1L)", precio: 10000, stock: 40, categoria: "Pinturas y Acabados", imagen: "barnoz.jpg" },
+      { id: 26, nombre: "Pintura Epóxica (1L)", precio: 20000, stock: 30, categoria: "Pinturas y Acabados", imagen: "expotica.jpeg" },
+      { id: 27, nombre: "Sellador (1L)", precio: 8000, stock: 45, categoria: "Pinturas y Acabados", imagen: "sellador.jpeg" },
+      { id: 28, nombre: "Pintura Spray", precio: 5000, stock: 80, categoria: "Pinturas y Acabados", imagen: "spray.jpeg" },
+      { id: 29, nombre: "Clavos (1kg)", precio: 3000, stock: 200, categoria: "Fijaciones", imagen: "clavos.jpeg" },
+      { id: 30, nombre: "Tornillos para Madera (100u)", precio: 4000, stock: 150, categoria: "Fijaciones", imagen: "tornillod.jpeg" },
+      { id: 31, nombre: "Tacos de Expansión (50u)", precio: 2500, stock: 200, categoria: "Fijaciones", imagen: "tacos.jpeg" },
+      { id: 32, nombre: "Pijas para Drywall (100u)", precio: 3500, stock: 180, categoria: "Fijaciones", imagen: "pijas.webp" },
+      { id: 33, nombre: "Remaches (100u)", precio: 5000, stock: 120, categoria: "Fijaciones", imagen: "pijas.jpg" },
+      { id: 34, nombre: "Anclajes Metálicos (50u)", precio: 6000, stock: 100, categoria: "Fijaciones", imagen: "anclaje.jpeg" },
+      { id: 35, nombre: "Bisagras (par)", precio: 2000, stock: 90, categoria: "Fijaciones", imagen: "bisagras.jpeg" }
+    ];
+
+    // Inicializar página
+    window.onload = function() {
+      cargarCategorias();
+      cargarCatalogo();
+      document.getElementById('buscarProducto').addEventListener('input', cargarCatalogo);
+      document.getElementById('filtroCategoria').addEventListener('change', cargarCatalogo);
+    };
+
+    // Cargar categorías en el dropdown
+    function cargarCategorias() {
+      const filtroCategoria = document.getElementById('filtroCategoria');
+      const categorias = [...new Set(inventario.map(p => p.categoria))];
+      categorias.forEach(categoria => {
+        const option = document.createElement('option');
+        option.value = categoria;
+        option.textContent = categoria;
+        filtroCategoria.appendChild(option);
+      });
+    }
+
+    // Cargar catálogo con filtros
+    function cargarCatalogo() {
+      const busqueda = document.getElementById('buscarProducto').value.trim().toLowerCase();
+      const categoria = document.getElementById('filtroCategoria').value;
+      const grid = document.getElementById('catalogoGrid');
+      grid.innerHTML = '';
+
+      let productosFiltrados = inventario;
+      if (busqueda) {
+        productosFiltrados = productosFiltrados.filter(p => p.nombre.toLowerCase().includes(busqueda));
+      }
+      if (categoria) {
+        productosFiltrados = productosFiltrados.filter(p => p.categoria === categoria);
+      }
+
+      if (productosFiltrados.length === 0) {
+        grid.innerHTML = '<p class="text-gray-400">No se encontraron productos.</p>';
+        return;
+      }
+
+      productosFiltrados.forEach(producto => {
+        const card = document.createElement('div');
+        card.className = 'card bg-gray-900 p-4 rounded-lg shadow-lg';
+        card.innerHTML = `
+          <img src="${producto.imagen}" alt="${producto.nombre}" class="product-img mb-4">
+          <h3 class="text-lg font-semibold text-blue-200">${producto.nombre}</h3>
+          <p class="text-gray-400">Precio: ${producto.precio} FCFA</p>
+          <p class="text-gray-400">Stock: ${producto.stock}</p>
+          <p class="text-gray-400">Categoría: ${producto.categoria}</p>
+        `;
+        grid.appendChild(card);
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Clientes - Ferretería Benco</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: linear-gradient(to bottom, #1e3a8a, #1e1e1e);
+      font-family: 'Inter', sans-serif;
+    }
+    .card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 15px rgba(0, 0, 0, 0.3);
+    }
+    .product-img {
+      width: 100%;
+      max-height: 200px;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body class="text-white">
+
+<header class="bg-gray-900 p-4">
+  <div class="container mx-auto flex justify-between items-center">
+    <h1 class="text-xl font-bold text-blue-300">Panel del Cliente</h1>
+    <button onclick="verHistorial()" class="bg-blue-600 py-2 px-4 rounded hover:bg-blue-700">Historial de Pedidos</button>
+  </div>
+</header>
+
+<main class="container mx-auto p-6">
+  <!-- Buscador y Filtro -->
+  <div class="flex flex-col sm:flex-row gap-4 mb-6">
+    <input type="text" id="buscarProducto" placeholder="Buscar producto..." class="flex-1 p-3 bg-gray-700 border border-blue-500 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+    <select id="filtroCategoria" class="p-3 bg-gray-700 border border-blue-500 rounded-lg text-white">
+      <option value="">Todas las categorías</option>
+    </select>
+  </div>
+
+  <!-- Catálogo -->
+  <section>
+    <h2 class="text-3xl font-semibold text-blue-200 mb-4">Catálogo</h2>
+    <div id="catalogo" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </section>
+
+  <!-- Carrito -->
+  <section class="mt-12 bg-gray-800 p-6 rounded-lg">
+    <h2 class="text-2xl text-blue-300 mb-4">🛒 Carrito</h2>
+    <ul id="carrito" class="mb-4 space-y-2"></ul>
+    <p class="text-lg text-blue-200">Total: <span id="total">0</span> FCFA</p>
+    <button onclick="pagar()" class="mt-4 bg-green-600 py-2 px-4 rounded hover:bg-green-700">Pagar ahora</button>
+  </section>
+
+  <!-- Pedidos en curso -->
+  <section class="mt-12">
+    <h2 class="text-2xl text-blue-300 mb-4">📦 Pedidos en curso</h2>
+    <ul id="pedidos" class="space-y-2 text-gray-200"></ul>
+  </section>
+
+  <!-- Historial -->
+  <section id="historial" class="mt-12 hidden">
+    <h2 class="text-2xl text-blue-300 mb-4">📋 Historial de Pedidos</h2>
+    <ul id="historialLista" class="space-y-2 text-gray-400"></ul>
+  </section>
+</main>
+
+<script>
+  const inventario = [/* PEGA AQUÍ TODO EL INVENTARIO DE TU PÁGINA ORIGINAL, COMO EN TU PREGUNTA */];
+
+  const carrito = [];
+  const pedidos = JSON.parse(localStorage.getItem("pedidos") || "[]");
+
+  function cargarCategorias() {
+    const select = document.getElementById("filtroCategoria");
+    const categorias = [...new Set(inventario.map(p => p.categoria))];
+    categorias.forEach(cat => {
+      const option = document.createElement("option");
+      option.value = cat;
+      option.textContent = cat;
+      select.appendChild(option);
+    });
+  }
+
+  function renderCatalogo() {
+    const busqueda = document.getElementById("buscarProducto").value.toLowerCase().trim();
+    const categoria = document.getElementById("filtroCategoria").value;
+    const grid = document.getElementById("catalogo");
+    grid.innerHTML = "";
+
+    let filtrados = inventario;
+    if (busqueda) {
+      filtrados = filtrados.filter(p => p.nombre.toLowerCase().includes(busqueda));
+    }
+    if (categoria) {
+      filtrados = filtrados.filter(p => p.categoria === categoria);
+    }
+
+    if (filtrados.length === 0) {
+      grid.innerHTML = '<p class="text-gray-400">No se encontraron productos.</p>';
+      return;
+    }
+
+    filtrados.forEach(prod => {
+      const div = document.createElement("div");
+      div.className = "card bg-gray-900 p-4 rounded-lg shadow-lg";
+      div.innerHTML = `
+        <img src="${prod.imagen}" alt="${prod.nombre}" class="product-img mb-4">
+        <h3 class="text-lg font-semibold text-blue-200">${prod.nombre}</h3>
+        <p class="text-gray-400">Precio: ${prod.precio} FCFA</p>
+        <p class="text-gray-400">Stock: ${prod.stock}</p>
+        <p class="text-gray-400">Categoría: ${prod.categoria}</p>
+        <button onclick="agregarAlCarrito(${prod.id})" class="mt-2 bg-blue-600 py-1 px-3 rounded hover:bg-blue-700">Agregar al carrito</button>
+      `;
+      grid.appendChild(div);
+    });
+  }
+
+  function agregarAlCarrito(id) {
+    const producto = inventario.find(p => p.id === id);
+    if (producto) {
+      carrito.push(producto);
+      renderCarrito();
+    }
+  }
+
+  function renderCarrito() {
+    const lista = document.getElementById("carrito");
+    const totalSpan = document.getElementById("total");
+    lista.innerHTML = "";
+    let total = 0;
+
+    carrito.forEach((item, index) => {
+      total += item.precio;
+      const li = document.createElement("li");
+      li.innerHTML = `${item.nombre} - ${item.precio} FCFA <button onclick="eliminarDelCarrito(${index})" class="ml-2 text-red-400 hover:text-red-600">❌</button>`;
+      lista.appendChild(li);
+    });
+
+    totalSpan.textContent = total;
+  }
+
+  function eliminarDelCarrito(index) {
+    carrito.splice(index, 1);
+    renderCarrito();
+  }
+
+  function pagar() {
+    if (carrito.length === 0) {
+      alert("El carrito está vacío.");
+      return;
+    }
+
+    const nuevoPedido = {
+      fecha: new Date().toLocaleString(),
+      productos: [...carrito],
+      total: carrito.reduce((sum, p) => sum + p.precio, 0),
+      estado: "En preparación"
+    };
+
+    pedidos.push(nuevoPedido);
+    localStorage.setItem("pedidos", JSON.stringify(pedidos));
+    carrito.length = 0;
+    renderCarrito();
+    renderPedidos();
+    alert("Compra realizada con éxito.");
+  }
+
+  function renderPedidos() {
+    const lista = document.getElementById("pedidos");
+    lista.innerHTML = "";
+    pedidos.forEach(pedido => {
+      const li = document.createElement("li");
+      li.innerHTML = `<strong>${pedido.fecha}</strong> - ${pedido.total} FCFA - Estado: <span class="text-yellow-300">${pedido.estado}</span>`;
+      lista.appendChild(li);
+    });
+  }
+
+  function verHistorial() {
+    const historial = document.getElementById("historial");
+    historial.classList.toggle("hidden");
+
+    const lista = document.getElementById("historialLista");
+    lista.innerHTML = "";
+    pedidos.forEach(p => {
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <strong>${p.fecha}</strong><br>
+        Productos: ${p.productos.map(prod => prod.nombre).join(", ")}<br>
+        Total: ${p.total} FCFA<br>
+        Estado: ${p.estado}
+      `;
+      lista.appendChild(li);
+    });
+  }
+
+  window.onload = () => {
+    cargarCategorias();
+    renderCatalogo();
+    renderCarrito();
+    renderPedidos();
+    document.getElementById('buscarProducto').addEventListener('input', renderCatalogo);
+    document.getElementById('filtroCategoria').addEventListener('change', renderCatalogo);
+  };
+</script>
+</body>
+</html>

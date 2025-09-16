@@ -1,0 +1,943 @@
+/* Estilos modernizados y completos para Ferretería BENCO */
+:root {
+    --primary: #1a3c34; /* Verde oscuro */
+    --accent: #f8b400; /* Dorado */
+    --background: #f5f7fa;
+    --text: #333;
+    --white: #fff;
+    --shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    --border-radius: 12px;
+    --danger: #dc3545;
+    --success: #28a745;
+    --info: #17a2b8;
+    --warning: #f8b400;
+    --light: #f8f9fa;
+    --dark: #343a40;
+    --footer-text: #e5e7eb; /* Blanco apagado para el texto del footer */
+    --footer-link: #b0b8c1; /* Gris claro para enlaces */
+    --footer-link-hover: #ffffff; /* Blanco para hover */
+}
+
+/* Reset y base */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: url('../images/fondo.png') no-repeat center center fixed;
+    background-size: cover;
+    font-family: 'Roboto', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    color: var(--text);
+    line-height: 1.6;
+}
+
+/* Tipografía */
+h1, h2, h3, h4, h5, h6 {
+    color: var(--primary);
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+p {
+    color: var(--text);
+    font-size: 1.1rem;
+}
+
+a {
+    text-decoration: none;
+    color: var(--accent);
+    transition: color 0.3s ease;
+}
+
+a:hover {
+    color: var(--primary);
+}
+
+/* Navbar */
+.navbar {
+    background-color: var(--primary) !important;
+    padding: 1.5rem 2rem;
+    box-shadow: var(--shadow);
+    z-index: 1000;
+}
+
+.navbar-brand {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--white) !important;
+    transition: color 0.3s ease, transform 0.2s ease;
+}
+
+.navbar-brand:hover {
+    color: var(--accent) !important;
+    transform: translateY(-2px);
+}
+
+.nav-link {
+    color: var(--white) !important;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    transition: color 0.3s ease, transform 0.2s ease;
+}
+
+.nav-link:hover {
+    color: var(--accent) !important;
+    transform: translateY(-2px);
+}
+
+.navbar-toggler {
+    border: none;
+    color: var(--white);
+}
+
+.navbar-toggler-icon {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255,255,255,0.8)' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+/* Dropdown Menu */
+.dropdown-menu {
+    background-color: var(--white);
+    border: none;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    padding: 0.5rem 0;
+    min-width: 200px;
+}
+
+.dropdown-item {
+    color: var(--text);
+    font-weight: 500;
+    padding: 0.5rem 1.5rem;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.dropdown-item:hover {
+    background-color: var(--light);
+    color: var(--primary);
+}
+
+.dropdown-divider {
+    border-top: 1px solid #e9ecef;
+}
+
+/* Botones */
+.btn {
+    border-radius: var(--border-radius);
+    padding: 0.7rem 1.8rem;
+    font-size: 1.1rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: background-color 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease;
+}
+
+.btn-primary {
+    background-color: var(--primary);
+    border: none;
+    color: var(--white);
+}
+
+.btn-primary:hover {
+    background-color: var(--accent);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    transform: translateY(-2px);
+}
+
+.btn-danger {
+    background-color: var(--danger);
+    border: none;
+    color: var(--white);
+}
+
+.btn-danger:hover {
+    background-color: #c82333;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.btn-success {
+    background-color: var(--success);
+    border: none;
+    color: var(--white);
+}
+
+.btn-success:hover {
+    background-color: #218838;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.btn-info {
+    background-color: var(--info);
+    border: none;
+    color: var(--white);
+}
+
+.btn-info:hover {
+    background-color: #138496;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* Hero Section */
+.hero, .productos-hero, .dashboard-hero {
+    background: rgba(255, 255, 255, 0.97);
+    padding: 3.5rem 2.5rem;
+    border-radius: var(--border-radius);
+    text-align: center;
+    margin: 3rem auto;
+    max-width: 1200px;
+    box-shadow: var(--shadow);
+}
+
+.hero h1, .productos-hero h1, .dashboard-hero h1 {
+    font-size: 3.2rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.hero p, .productos-hero p, .dashboard-hero p {
+    font-size: 1.4rem;
+    line-height: 1.7;
+}
+
+/* Dashboard */
+.card {
+    border: none;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    background: var(--white);
+    margin-bottom: 2rem;
+}
+
+.card-header {
+    background-color: var(--primary);
+    color: var(--white);
+    font-size: 1.5rem;
+    font-weight: 600;
+    padding: 1rem 1.5rem;
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.card-body {
+    padding: 1.5rem;
+}
+
+.table {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+}
+
+.table th, .table td {
+    vertical-align: middle;
+    padding: 1rem;
+}
+
+.table th {
+    background: var(--primary);
+    color: var(--white);
+    font-weight: 600;
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+    background: var(--light);
+}
+
+.table-striped tbody tr:hover {
+    background: #e9ecef;
+}
+
+/* Productos */
+.productos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 2rem;
+    padding: 1.5rem;
+}
+
+.producto-card {
+    border: 1px solid #ddd;
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+    text-align: center;
+    background: var(--white);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.producto-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+.producto-imagen {
+    max-width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: var(--border-radius);
+    margin-bottom: 1.5rem;
+}
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal.show {
+    display: flex;
+}
+
+.modal-content {
+    background: var(--white);
+    margin: 5% auto;
+    padding: 2rem;
+    max-width: 700px;
+    width: 90%;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    border: 2px solid var(--primary);
+}
+
+.close-modal {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--primary);
+    transition: color 0.3s ease;
+}
+
+.close-modal:hover {
+    color: var(--accent);
+}
+
+/* Carrito */
+.carrito-item {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid #ddd;
+    background: var(--white);
+    border-radius: var(--border-radius);
+    margin-bottom: 0.5rem;
+}
+
+.carrito-item-imagen {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: var(--border-radius);
+    margin-right: 1rem;
+}
+
+.carrito-item-detalles {
+    flex-grow: 1;
+    margin-left: 1rem;
+}
+
+.carrito-item-controles {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.carrito-item-controles button {
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.carrito-item-controles button:hover {
+    background: var(--accent);
+}
+
+.carrito-item-precio-total {
+    font-weight: 600;
+    color: var(--primary);
+}
+
+.remove-item {
+    background: none;
+    border: none;
+    color: var(--danger);
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.remove-item:hover {
+    color: #c82333;
+}
+
+/* Footer */
+.footer {
+    background-color: var(--primary);
+    color: var(--footer-text); /* Blanco apagado */
+    padding: 3rem 0; /* Reduje el padding para un look más compacto */
+    margin-top: auto;
+}
+
+.footer a {
+    color: var(--footer-link); /* Gris claro */
+    transition: color 0.3s ease;
+}
+
+.footer a:hover {
+    color: var(--footer-link-hover); /* Blanco para hover */
+}
+
+.footer h5 {
+    font-size: 1.3rem; /* Reduje ligeramente el tamaño */
+    font-weight: 600;
+    color: var(--footer-text); /* Igual que el texto general */
+}
+
+.social-icons a {
+    font-size: 1.4rem; /* Reduje ligeramente el tamaño */
+    margin-right: 1rem;
+    color: var(--footer-link);
+    transition: color 0.3s ease;
+}
+
+.social-icons a:hover {
+    color: var(--footer-link-hover);
+}
+
+.footer-logo {
+    max-width: 140px; /* Reduje ligeramente el tamaño */
+    margin-bottom: 1rem;
+    filter: brightness(1.2); /* Aumenta la visibilidad del logo */
+}
+
+.footer-contacto p {
+    margin-bottom: 0.5rem;
+    color: var(--footer-text);
+}
+
+/* Scroll y Back to Top */
+#scroll-progress {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    height: 6px;
+    background: var(--accent);
+    width: 0;
+    transition: width 0.3s ease;
+}
+
+#back-to-top {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    cursor: pointer;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    box-shadow: var(--shadow);
+}
+
+#back-to-top.show {
+    display: flex;
+}
+
+#back-to-top:hover {
+    background: var(--accent);
+}
+
+.cart-icon {
+    position: relative;
+}
+
+#cart-count {
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    background: var(--danger);
+    color: var(--white);
+    border-radius: 50%;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.9rem;
+}
+
+/* Formularios */
+.form-control, .form-select {
+    border-radius: var(--border-radius);
+    border: 1px solid #ccc;
+    padding: 0.8rem;
+    font-size: 1rem;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 8px rgba(248, 180, 0, 0.3);
+    outline: none;
+}
+
+.form-label {
+    color: var(--primary);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+/* Mapa (para repartidor.php) */
+#map {
+    width: 100%;
+    height: 400px;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+}
+
+/* Animaciones */
+.animate__animated {
+    animation-duration: 0.5s;
+}
+
+.animate__fadeIn {
+    animation-name: fadeIn;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.animate__zoomIn {
+    animation-name: zoomIn;
+}
+
+@keyframes zoomIn {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+/* SweetAlert2 */
+.swal2-popup {
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+}
+
+.swal2-title {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.swal2-input {
+    border-radius: var(--border-radius);
+    border: 1px solid #ccc;
+    padding: 0.8rem;
+    font-size: 1rem;
+}
+
+.swal2-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 8px rgba(248, 180, 0, 0.3);
+}
+
+.swal2-confirm {
+    background-color: var(--primary) !important;
+    border-radius: var(--border-radius);
+}
+
+.swal2-confirm:hover {
+    background-color: var(--accent) !important;
+}
+
+.swal2-cancel {
+    background-color: var(--danger) !important;
+    border-radius: var(--border-radius);
+}
+
+.swal2-cancel:hover {
+    background-color: #c82333 !important;
+}
+
+/* Chart.js */
+canvas#ventas-chart {
+    max-height: 400px;
+    background: var(--white);
+    border-radius: var(--border-radius);
+    padding: 1rem;
+}
+
+/* Responsividad */
+@media (max-width: 1200px) {
+    .productos-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    .hero h1, .dashboard-hero h1 {
+        font-size: 2.8rem;
+    }
+}
+
+@media (max-width: 992px) {
+    .productos-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .hero h1, .dashboard-hero h1 {
+        font-size: 2.5rem;
+    }
+    .navbar-nav {
+        text-align: center;
+    }
+    .nav-link {
+        padding: 0.5rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .productos-grid {
+        grid-template-columns: 1fr;
+    }
+    .hero, .dashboard-hero {
+        padding: 2rem;
+    }
+    .hero h1, .dashboard-hero h1 {
+        font-size: 2.2rem;
+    }
+    .table {
+        font-size: 0.9rem;
+    }
+    .table th, .table td {
+        padding: 0.5rem;
+    }
+    .btn {
+        padding: 0.5rem 1rem;
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .hero h1, .dashboard-hero h1 {
+        font-size: 1.8rem;
+    }
+    .hero p, .dashboard-hero p {
+        font-size: 1.1rem;
+    }
+    .card-header h2 {
+        font-size: 1.3rem;
+    }
+    .form-control, .form-select {
+        font-size: 0.9rem;
+    }
+    #map {
+        height: 300px;
+    }
+}
+
+/* Estilos adicionales para consistencia */
+.container {
+    max-width: 1400px;
+}
+
+.text-primary {
+    color: var(--primary) !important;
+}
+
+.text-accent {
+    color: var(--accent) !important;
+}
+
+.bg-primary {
+    background-color: var(--primary) !important;
+}
+
+.bg-accent {
+    background-color: var(--accent) !important;
+}
+
+.border-primary {
+    border-color: var(--primary) !important;
+}
+
+.border-accent {
+    border-color: var(--accent) !important;
+}
+
+/* Estilos para formularios dinámicos */
+.producto-pedido, .producto-venta {
+    background: var(--light);
+    padding: 1rem;
+    border-radius: var(--border-radius);
+    margin-bottom: 1rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.producto-pedido select, .producto-venta select,
+.producto-pedido input, .producto-venta input {
+    margin-bottom: 0.5rem;
+}
+
+/* Estilos para el login */
+.login-container {
+    max-width: 500px;
+    margin: 3rem auto;
+    background: var(--white);
+    padding: 2rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+}
+
+/* Estilos para alertas de stock */
+.alertas-stock {
+    background: var(--white);
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+}
+
+/* Estilos para el mapa en repartidor.php */
+#map {
+    border: 2px solid var(--primary);
+}
+
+/* Estilos para botones pequeños */
+.btn-sm {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.9rem;
+}
+
+/* Estilos para íconos */
+.fas, .far, .fab {
+    margin-right: 0.5rem;
+}
+
+/* Estilos para el footer */
+.footer-logo {
+    max-width: 140px;
+    margin-bottom: 1rem;
+}
+
+.footer-contacto p {
+    margin-bottom: 0.5rem;
+}
+
+/* Estilos para el carrito en el header */
+.cart-icon i {
+    font-size: 1.5rem;
+}
+
+/* Estilos para el scroll progress */
+#scroll-progress {
+    z-index: 999;
+}
+
+/* Estilos para el back-to-top */
+#back-to-top i {
+    font-size: 1.5rem;
+}
+
+/* Ajustes para pantallas grandes */
+@media (min-width: 1400px) {
+    .container {
+        max-width: 1600px;
+    }
+    .productos-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+/* Ajustes para pantallas ultra pequeñas */
+@media (max-width: 400px) {
+    .navbar-brand {
+        font-size: 1.5rem;
+    }
+    .btn {
+        width: 100%;
+        text-align: center;
+    }
+    .form-control, .form-select {
+        font-size: 0.85rem;
+    }
+}
+
+/* Estilos para accesibilidad */
+:focus {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}
+
+/* Estilos para impresión */
+@media print {
+    .navbar, .footer, #back-to-top, #scroll-progress {
+        display: none;
+    }
+    .container {
+        max-width: 100%;
+    }
+    .card {
+        box-shadow: none;
+        border: 1px solid #ccc;
+    }
+    .table {
+        font-size: 12px;
+    }
+}
+
+/* Estilos para estados de carga */
+.loading {
+    position: relative;
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--primary);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Estilos para tooltips */
+[data-tooltip] {
+    position: relative;
+}
+
+[data-tooltip]:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--primary);
+    color: var(--white);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    z-index: 10;
+}
+
+/* Estilos para badges */
+.badge-primary {
+    background-color: var(--primary);
+    color: var(--white);
+}
+
+.badge-accent {
+    background-color: var(--accent);
+    color: var(--text);
+}
+
+/* Estilos para alertas */
+.alert {
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 1.5rem;
+}
+
+/* Estilos para formularios de búsqueda */
+.search-form {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.search-form input {
+    flex-grow: 1;
+}
+
+/* Estilos para el panel de repartidor */
+.repartidor-map-container {
+    padding: 1rem;
+    background: var(--white);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+}
+
+/* Estilos para el panel de vendedor */
+.venta-rapida-form {
+    background: var(--light);
+    padding: 1rem;
+    border-radius: var(--border-radius);
+}
+
+/* Estilos para el checkout */
+.checkout-container {
+    max-width: 600px;
+    margin: 3rem auto;
+    background: var(--white);
+    padding: 2rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+}
+
+/* Estilos para el perfil de usuario */
+.perfil-container {
+    max-width: 600px;
+    margin: 3rem auto;
+    background: var(--white);
+    padding: 2rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+}
+
+/* Estilos para el registro de usuario */
+.registro-container {
+    max-width: 500px;
+    margin: 3rem auto;
+    background: var(--white);
+    padding: 2rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+}
+
+/* Ajustes finales para consistencia */
+body.index {
+    background: url('../images/fondo.png') no-repeat center center fixed;
+    background-size: cover;
+}
+
+main {
+    flex-grow: 1;
+}
+
+.container-fluid {
+    padding: 0 2rem;
+}
